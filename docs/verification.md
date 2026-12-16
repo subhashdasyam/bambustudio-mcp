@@ -155,11 +155,11 @@ The image contains no BambuStudio runtime or profiles. It cannot slice a model w
 Use the Dockerfile contents as the build spec in Glama Admin.
 Start a build after the repository update.
 Check the public Schema page after Glama completes introspection.
-The expected interface has 30 tools, six resources, one resource template, and one prompt.
+For 0.8.0, expect 32 tools, eight fixed resources, one resource template, and one prompt.
 The MCP initialization reports the installed `bambustudio-mcp` package version, not the SDK version.
 Version 0.3.0 adds conditional guidance for curves, detail, domes, flexible feed and support removal.
 Version 0.4.0 adds geometry preflight, highlighted issue locations and G-code comparisons.
-Glama refreshes from the repository. Its refresh timing is external to this server.
+The maintainer-only configuration has no version field. Check Glama’s public Schema after a build; publishing a GitHub release does not verify that Glama has refreshed.
 
 For a local build, run:
 
@@ -196,3 +196,7 @@ See the [physical result procedure](usage.md#check-the-physical-result).
 The seam-specific live test uses the supported BambuStudio `02.08.04.57` CLI and a synthetic 20 × 20 × 5 mm box. With `seam_position: back`, it expects 25 closed outer-wall joins in the rear box and zero in the protected front. It then paints the front as a negative control and checks that the new slice flags the 25 front joins even though the process still specifies `back`. Tests also verify wrong-revision and wrong-plate rejection and that incomplete toolpath evidence cannot pass.
 
 The package, lockfile, and MCP initialization report 0.7.0. MCP discovery includes 31 tools. No printer is used.
+
+## Version 0.8.0 checks
+
+The [published release](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.8.0) reports **193 automated passes and seven skips** in the default run. Separate checks on the pinned `02.08.04.57` CLI verified 25 rear joins with none on the protected front, caught a deliberately front-painted slice, verified a single native pause before extrusion at the selected layer, and observed the adjusted 25% and 50% overhang speeds in the re-sliced archive. The older live round-trip test crashed on the synthetic fixture both before and after the seam change and is not counted as a live pass. No physical print was run.

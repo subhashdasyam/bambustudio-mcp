@@ -133,4 +133,8 @@ The export destination must not exist. The server does not overwrite the origina
 Choose a candidate from those measurements and your stated priorities.
 Time and material estimates alone cannot establish strength, finish, or fatigue life.
 
-See [cosmetic seam placement and verification](seam-placement.md) for a worked example.
+## Use the 0.8.0 workflows
+
+- **Cosmetic seams:** Confirm the front and hidden region, prepare a new revision, slice it, then call `verify_seams` for that revision, job and plate. Review any failed or unknown check in Studio Preview. See [the worked seam example](seam-placement.md).
+- **Enclosed magnets:** Use a CAD-prepared pocket. Confirm the first closing layer and physical clearance, stage `magnet_pause`, then verify the pause on the newly sliced revision. Repeat the check if changing layer heights or other slice settings afterward. See the [magnet-pocket workflow](magnet-pockets.md).
+- **Print defects:** Keep the baseline. Ask `get_print_guidance` for one [quality trial](../src/bambustudio_mcp/data/quality-trials.md), check which profile controls the setting, then apply the candidate to a new revision if appropriate. Verify the toolpath and print a matched coupon before relying on the result.

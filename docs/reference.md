@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Print preparation](usage.md)
 
-The server exposes 30 tools over MCP stdio. Tool discovery supplies the current input schemas.
+The server exposes 32 tools over MCP stdio. Tool discovery supplies the current input schemas.
 
 ## Tools
 
@@ -52,6 +52,8 @@ Read [warning diagnosis](warning-diagnosis.md) for native warning collection, GU
 | `bambustudio://guide` | Preparation procedure and reference sources |
 | `bambustudio://spatial-edits` | Exact edit shapes, units, and examples |
 | `bambustudio://quality-guide` | Sourced quality rules, candidate keys, scope limits and physical acceptance checks |
+| `bambustudio://quality-trials` | Evidence and settings for one preventive or defect-driven trial |
+| `bambustudio://magnet-pockets` | Hybrid cavity design guidance, pause staging and clearance checks |
 | `bambustudio://print-context` | Exact context input shape and an incomplete example |
 | `bambustudio://coverage` | Catalog provenance, restrictions, and verification status |
 | `bambustudio://catalog` | Full versioned catalog |

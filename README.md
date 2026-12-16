@@ -13,11 +13,13 @@
 Give Claude Code or Codex the tools to inspect a part, change its print configuration, and compare actual BambuStudio slices.
 
 **STL or 3MF in. Configured 3MF out.**
-Source version: **0.8.0**. See [GitHub Releases](https://github.com/subhashdasyam/bambustudio-mcp/releases) for the latest published tag.
+Latest release: [**BambuStudio MCP 0.8.0**](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.8.0) · [Release notes](docs/release-0.8.0.md)
 
-For cosmetic prints, keep outer-wall seams off the display face using saved seam paint or an oriented seam preset, then verify the resulting joins on the exact slice. See [the seam workflow](docs/seam-placement.md).
+### What’s new in 0.8.0
 
-For enclosed magnets, see the [hybrid pocket and layer pause workflow](docs/magnet-pockets.md).
+- **Hide visible seams.** Confirm the display face and hidden strip, apply seam paint or a supported preset, then use `verify_seams` on the exact slice. [Seam workflow](docs/seam-placement.md)
+- **Pause for enclosed magnets.** Confirm the closing layer in Studio Preview, stage a native pause, then re-slice and verify it. The hybrid cavity itself is designed in CAD. [Magnet-pocket workflow](docs/magnet-pockets.md)
+- **Tune one variable at a time.** Get profile-aware trials for overhang speed, Contour scarf, retraction, first-layer bed temperature and flow without overwriting the baseline. [Quality trials](src/bambustudio_mcp/data/quality-trials.md)
 
 Slice warnings now have a built-in diagnosis workflow. `get_job` explains recognized native warnings;
 `diagnose_warning` compares GUI messages with saved settings, geometry candidates and exact-revision job evidence.
@@ -221,14 +223,14 @@ Saved 3MF projects retain their configuration.
 | [Installation](docs/installation.md) | Official AppImage, extraction, checksums, profiles, workspace, and runtime problems |
 | [Claude Code and Codex](docs/clients.md) | CLI setup, saved paths, connection checks, and the `--env` error |
 | [Print preparation](docs/usage.md) | Useful input, candidate comparisons, revisions, and physical checks |
-| [Tool reference](docs/reference.md) | All 30 tools, resources, scopes, value types, and spatial edits |
+| [Tool reference](docs/reference.md) | All 32 tools, resources, scopes, value types, and spatial edits |
 | [Warning diagnosis](docs/warning-diagnosis.md) | Native warning explanations, saved settings, reproduction and GUI limits |
 | [Reusable presets](docs/reusable-presets.md) | Process and filament libraries, local/SSH targets, backups, and project application |
 | [Verification and limits](docs/verification.md) | Recorded evidence, repeatable checks, coverage gaps, and development checks |
 
 ## 🔎 Evidence, without the magic claims
 
-Version 0.6.0 checks report **183 automated passes** and three separate real BambuStudio integration checks.
+Version 0.8.0 passed **193 automated tests** (7 skipped in the default run). Separate BambuStudio CLI checks verified seam placement, pause timing and an overhang configuration round trip.
 Earlier records also cover Claude Code and Codex workflows.
 See the [evidence and its limits](docs/verification.md) before you interpret these results.
 
