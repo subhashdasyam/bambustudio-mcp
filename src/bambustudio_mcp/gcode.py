@@ -54,7 +54,7 @@ def _summary(values):
     }
 
 
-def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
+def _inspect(stream, settings, geometry_report=None, seam_boxes=None, pause_z=None):
     from .toolpaths import ToolpathComparison
     comparison = ToolpathComparison(geometry_report, settings)
     from .seams import SeamInspection
@@ -72,6 +72,10 @@ def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
     features, heights, layers = {}, Counter(), set()
     embedded = {}
     reasons = set()
+    pause_count = 0
+    pause_lines = []
+    first_closing_extrusion = None
+    matching_markers = 0
 
     for line_number, raw in enumerate(stream, 1):
         if len(raw) > 65536:
@@ -87,6 +91,8 @@ def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
                 if seams:
                     seams.boundary()
                 layer_z = _number(comment[10:])
+                if pause_z is not None and layer_z is not None and abs(layer_z - pause_z) <= .0005:
+                    matching_markers += 1
             elif comment.startswith("LAYER_HEIGHT: "):
                 layer_height = _number(comment[14:])
             elif comment.startswith("LINE_WIDTH: "):
@@ -111,6 +117,11 @@ def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
         words = {key: float(value) for key, value in WORDS.findall(code[match.end():])}
         if not all(math.isfinite(value) for value in words.values()):
             raise ValueError("Non-finite G-code parameter")
+        selected_layer = pause_z is not None and layer_z is not None and abs(layer_z - pause_z) <= .0005
+        if selected_layer and re.fullmatch(r"M400\s+U1(?:\.0+)?", code):
+            pause_count += 1
+            if len(pause_lines) < 8:
+                pause_lines.append({"line": line_number, "conditional": bool(conditional_depth)})
         if command in {"M622", "M623"}:
             reasons.add("Firmware conditional branches are not evaluated")
             conditional_depth = max(0, conditional_depth + (1 if command == "M622" else -1))
@@ -215,6 +226,8 @@ def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
             entry["accelerations"][acceleration] += 1
             if feature not in OBJECT_FEATURES:
                 continue
+            if selected_layer and first_closing_extrusion is None:
+                first_closing_extrusion = line_number
             tools.add(tool)
             if layer_z is not None:
                 layers.add(round(layer_z, 6))
@@ -250,7 +263,18 @@ def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
             seams.unknown("Scarf seam extents are not checked by closed-join inspection.")
         if tools - {0}:
             seams.unknown("Nonzero extrusion tools require an explicit tool coordinate mapping.")
+    pause = None
+    if pause_z is not None:
+        status = "unknown"
+        if matching_markers == 1 and first_closing_extrusion is not None:
+            status = ("before_model_extrusion" if pause_count == 1 and not pause_lines[0]["conditional"]
+                      and pause_lines[0]["line"] < first_closing_extrusion
+                      else "absent" if pause_count == 0 else "unexpected_pause")
+        pause = {"status": status, "closing_z_mm": pause_z, "layer_markers": matching_markers,
+                 "pause_count": pause_count, "pause_samples": pause_lines,
+                 "first_model_extrusion_line": first_closing_extrusion}
     return {**({"seam_check": seams.result()} if seams else {}),
+            **({"magnet_pause": pause} if pause is not None else {}),
             "status": "unknown" if reasons else "warning" if issues else "observed",
             "issues": issues, "first_object_extrusion": first, "gcode_settings": embedded,
             "object_layers": {"count": len(layers), "z_range_mm": [min(layers), max(layers)] if layers else None,
@@ -263,7 +287,7 @@ def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
                          for key, value in features.items()}}
 
 
-def inspect_sliced_project(path, geometry_report=None, seam_boxes=None, plate_index=None):
+def inspect_sliced_project(path, geometry_report=None, seam_boxes=None, plate_index=None, pause_z=None):
     """Inspect each embedded plate G-code; never run it or change the archive."""
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
@@ -280,12 +304,12 @@ def inspect_sliced_project(path, geometry_report=None, seam_boxes=None, plate_in
             geometry_report=dict(geometry_report,coordinate_frame_unknown="Multiple plate origins require a plate-to-model mapping; geometry correlation was skipped.")
         for info in infos:
             if re.fullmatch(r"Metadata/plate_\d+\.gcode", info.filename):
-                if seam_boxes is not None and info.filename != f"Metadata/plate_{plate_index}.gcode":
+                if (seam_boxes is not None or pause_z is not None) and info.filename != f"Metadata/plate_{plate_index}.gcode":
                     continue
                 with archive.open(info) as binary, io.TextIOWrapper(binary, encoding="utf-8", errors="replace") as stream:
                     plates.append(dict(path=info.filename, **_inspect(
                         stream, settings, geometry_report,
-                        seam_boxes if info.filename == f"Metadata/plate_{plate_index}.gcode" else None)))
+                        seam_boxes, pause_z)))
     issues = []
     threshold = settings.get("small_perimeter_threshold")
     thresholds = threshold if isinstance(threshold, list) else [threshold]
