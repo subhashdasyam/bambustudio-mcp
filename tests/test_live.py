@@ -138,3 +138,25 @@ def test_real_studio_rear_seam_verification(tmp_path):
     painted_job = wait(service, service.start_slice(pid, painted, 1))
     paint_check = service.verify_seams(pid, painted, painted_job["job_id"], 1, regions)
     assert paint_check["status"] == "fail" and paint_check["front_hits"] == 25, paint_check
+
+
+def test_real_studio_native_magnet_pause(tmp_path):
+    import trimesh
+
+    # Synthetic slice control only: no actual magnet, pocket or printer.
+    source = tmp_path / "pause-box.stl"
+    mesh = trimesh.creation.box(extents=[20, 20, 5])
+    mesh.apply_translation([0, 0, 2.5])
+    mesh.export(source)
+    service = Service(tmp_path / "native-pause", Runtime())
+    opened = service.open_project(str(source), "Bambu Lab P1S 0.4 nozzle", "0.20mm Standard @BBL X1C",
+                                  ["Bambu PLA Basic @BBL P1S 0.4 nozzle"])
+    pid, revision = opened["project_id"], opened["revision"]
+    job = wait(service, service.start_slice(pid, revision, 1))
+    assert service.magnet_pause(pid, revision, job["job_id"], 1, 3.2)["status"] == "absent"
+    staged = service.magnet_pause(pid, revision, job["job_id"], 1, 3.2, True, True)
+    assert staged["pause_status"] == "staged_pending_reslice"
+    new_job = wait(service, service.start_slice(pid, staged["revision"], 1))
+    report = service.magnet_pause(pid, staged["revision"], new_job["job_id"], 1, 3.2)
+    assert report["status"] == "before_model_extrusion", report
+    assert report["pause_count"] == 1

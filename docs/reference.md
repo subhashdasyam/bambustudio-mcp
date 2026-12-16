@@ -17,6 +17,7 @@ The server exposes 30 tools over MCP stdio. Tool discovery supplies the current 
 | `record_print_context` | Record declared printer, active nozzles, assigned spools, calibration and physical observations |
 | `get_print_guidance` | Report missing inputs, setup mismatches, stale calibration and sourced rules for selected concerns |
 | `diagnose_warning` | Explain native/GUI slice warnings with versioned rules, scoped settings and exact-revision job evidence |
+| `magnet_pause` | Stage or verify one native Bambu pause at a confirmed closing-layer Z |
 | `verify_seams` | Check closed outer-wall joins against confirmed protected and hidden regions on one exact slice plate |
 | `inspect_slice` | Inspect embedded G-code targets, nominal object layers and feature feed commands without execution |
 | `apply_settings` | Validate a batch and create a new revision |

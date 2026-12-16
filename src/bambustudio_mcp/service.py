@@ -227,6 +227,47 @@ class Service:
                     plate_index=plate_index, regions=regions,
                     archived_seam_position=report["archive_settings"].get("seam_position"))
 
+    def magnet_pause(self, project_id, revision, job_id, plate_index, closing_z_mm,
+                     stage=False, confirmed_fit=False):
+        from .gcode import inspect_sliced_project
+        from .magnets import add_pause, closing_layer
+
+        if type(plate_index) is not int or plate_index < 1:
+            raise ValueError("Select a positive 1-based plate index")
+        z = closing_layer(closing_z_mm)
+        directory, _, revision, _ = self._load(project_id, revision)
+        job = self.get_job(job_id)
+        if job["project_id"] != project_id or job["revision"] != revision or job["status"] != "succeeded":
+            raise ValueError("Slice job must have succeeded for this exact project revision")
+        job_dir = self.workspace / "jobs" / identifier(job_id)
+        requested = json.loads((job_dir / "request.json").read_text())["plate_index"]
+        if requested not in (0, plate_index):
+            raise ValueError("The selected plate was not requested in this slice job")
+        result = inspect_sliced_project(job_dir / "sliced.3mf", plate_index=plate_index, pause_z=z)
+        observation = next((p["magnet_pause"] for p in result["plates"]),
+                           {"status": "unknown", "reason": "No G-code for that plate"})
+        report = dict(observation, project_id=project_id, revision=revision, job_id=job_id,
+                      plate_index=plate_index, closing_z_mm=z)
+        if stage is False:
+            return report
+        if stage is not True or confirmed_fit is not True:
+            raise ValueError("Confirm the roof layer in Preview and physical magnet clearance before staging")
+        if observation["status"] != "absent":
+            raise ValueError("Stage requires a single labeled closing layer with model extrusion and no existing pause")
+        self.runtime.require()
+        with locked(directory / "project.lock"):
+            directory, state, _, project = self._load(project_id, revision)
+            if revision != state["head"]:
+                raise ValueError("Stale revision")
+            colours = project.settings.get("filament_colour")
+            if len(project.describe()["plates"]) != 1 or plate_index != 1 or not isinstance(colours, list) or len(colours) != 1:
+                raise ValueError("Staging is limited to single-filament, single-plate projects")
+            add_pause(project, plate_index, z)
+            change = {"action": "magnet_pause", "plate_index": plate_index,
+                      "closing_z_mm": z, "baseline_job_id": job_id}
+            return dict(self._commit(directory, state, revision, project, [change]),
+                        pause_status="staged_pending_reslice", baseline=report)
+
     def diagnose_warning(self, project_id, revision=None, warning_text="", job_id=None, target=None, studio_version=None):
         from .diagnostics import classify, collect_native, native_summary, warning_guide
 
