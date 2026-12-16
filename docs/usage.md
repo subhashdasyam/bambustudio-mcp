@@ -112,12 +112,14 @@ Thickness samples can miss narrow features. A watertight mesh does not prove a s
 Use the revision from the latest tool result for each edit.
 The server rejects an edit against an old head revision.
 `restore_revision` copies a historical revision into a new head. It retains the previous history.
+`inspect_project` lists the history oldest first, in the order the edits were made.
 
 Each slice uses an immutable project copy. Only one slice runs at a time per workspace.
 The default slice deadline is 30 minutes. Jobs retain their results after a client disconnect.
 Use `cancel_job` to cancel a job. Start a new job after an interrupted worker.
 
 For slice artifacts in an export, supply a successful `job_id` for that exact project revision.
+Use an individual `start_slice` job, not a `compare_candidates` job. A failed export leaves no file behind.
 The export destination must not exist. The server does not overwrite the original project.
 `open_in_studio` opens a saved revision. It does not synchronize unsaved GUI changes.
 

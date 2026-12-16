@@ -265,6 +265,11 @@ class Project:
         items = children(children(self.main, "build")[0], "item")
         if not 0 <= instance < len(items):
             raise ValueError("Invalid instance index")
+        before = [m["vertices"] for m in self.meshes() if m["instance"] == instance]
+        if not before:
+            raise ValueError("Selected instance has no mesh to rotate")
+        points = np.vstack(before)
+        center = (points[:, :2].min(axis=0) + points[:, :2].max(axis=0)) / 2
         value = matrix(items[instance].get("transform"))
         rotation = np.eye(4)
         for axis, angle in enumerate(np.radians(degrees)):
@@ -276,8 +281,11 @@ class Project:
             rotation = r @ rotation
         value = rotation @ value
         items[instance].set("transform", matrix_text(value))
-        meshes = [m for m in self.meshes() if m["instance"] == instance]
-        value[2, 3] -= min(float(m["vertices"][:, 2].min()) for m in meshes)
+        # Keep the instance where it was on the plate: restore its XY bounding-box
+        # centre, then place its lowest point on the bed.
+        points = np.vstack([m["vertices"] for m in self.meshes() if m["instance"] == instance])
+        value[:2, 3] += center - (points[:, :2].min(axis=0) + points[:, :2].max(axis=0)) / 2
+        value[2, 3] -= float(points[:, 2].min())
         items[instance].set("transform", matrix_text(value))
         self.dirty_models.add("3D/3dmodel.model")
 

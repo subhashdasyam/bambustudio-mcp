@@ -107,7 +107,19 @@ class Service:
     def inspect_project(self, project_id, revision=None):
         directory, state, revision, project = self._load(project_id, revision)
         return {"project_id": project_id, "revision": revision, "head": state["head"], "project": project.describe(),
-                "history": [json.loads(p.read_text()) for p in sorted(directory.glob("*.json")) if len(p.stem) == 32]}
+                "history": self._history(directory, state["head"])}
+
+    def _history(self, directory, head):
+        # Commits only extend the head, so following parents from the head gives edit order.
+        records = {p.stem: json.loads(p.read_text()) for p in directory.glob("*.json") if len(p.stem) == 32}
+        chain, current = [], head
+        while current in records and current not in chain:
+            chain.append(current)
+            current = records[current].get("parent")
+        ordered = chain[::-1]
+        # Records left off the chain (for example after an interrupted commit) follow in write order.
+        ordered += sorted(set(records) - set(chain), key=lambda r: ((directory / f"{r}.json").stat().st_mtime_ns, r))
+        return [records[r] for r in ordered]
 
     def get_settings(self, project_id, revision=None, scope="project", target=None, keys=None):
         _, _, revision, project = self._load(project_id, revision)
@@ -705,11 +717,22 @@ class Service:
             job = self.get_job(job_id)
             if job["status"] != "succeeded" or job["revision"] != revision or job["project_id"] != project_id:
                 raise ValueError("Slice job must have succeeded for this exact project revision")
-            source = self.workspace / "jobs" / job_id / "sliced.3mf"
+            if job.get("kind") == "comparison":
+                raise ValueError("Use the individual slice job_id, not a comparison job")
+            source = self.workspace / "jobs" / identifier(job_id) / "sliced.3mf"
+            if not source.is_file():
+                raise ValueError("Slice job has no sliced project to export")
         destination = Path(destination).expanduser().absolute()
         destination.parent.mkdir(parents=True, exist_ok=True)
-        with destination.open("xb") as output, source.open("rb") as input_stream:
-            shutil.copyfileobj(input_stream, output)
+        # Open the source first so a failure never leaves an empty file at the destination.
+        with source.open("rb") as input_stream:
+            with destination.open("xb") as output:
+                try:
+                    shutil.copyfileobj(input_stream, output)
+                except BaseException:
+                    output.close()
+                    destination.unlink(missing_ok=True)
+                    raise
         _,unresolved=self._geometry_status(directory,revision)
         return {"path": str(destination), "revision": revision, "sliced": bool(job_id), "unresolved_geometry_issues":unresolved}
 

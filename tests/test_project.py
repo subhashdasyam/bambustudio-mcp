@@ -2,6 +2,7 @@ import hashlib
 import json
 import zipfile
 
+import numpy as np
 import pytest
 
 from bambustudio_mcp.catalog import Catalog
@@ -109,6 +110,63 @@ def test_export_refuses_overwrite(service, opened, tmp_path):
     service.export_project(opened["project_id"], opened["revision"], str(path))
     with pytest.raises(FileExistsError):
         service.export_project(opened["project_id"], opened["revision"], str(path))
+
+
+def _job(service, opened, **extra):
+    from bambustudio_mcp.common import atomic_json
+    job_id = "c" * 32
+    directory = service.workspace / "jobs" / job_id
+    directory.mkdir(parents=True)
+    atomic_json(directory / "state.json", dict({"job_id": job_id, "project_id": opened["project_id"],
+                                               "revision": opened["revision"], "status": "succeeded"}, **extra))
+    return job_id
+
+
+def test_export_rejects_comparison_job_without_leaving_a_file(service, opened, tmp_path):
+    job_id = _job(service, opened, kind="comparison")
+    path = tmp_path / "result.3mf"
+    with pytest.raises(ValueError, match="individual slice"):
+        service.export_project(opened["project_id"], opened["revision"], str(path), job_id)
+    assert not path.exists()
+
+
+def test_failed_sliced_export_leaves_no_file_and_allows_retry(service, opened, tmp_path):
+    job_id = _job(service, opened)
+    path = tmp_path / "result.3mf"
+    with pytest.raises(ValueError, match="no sliced project"):
+        service.export_project(opened["project_id"], opened["revision"], str(path), job_id)
+    assert not path.exists()
+    assert service.export_project(opened["project_id"], opened["revision"], str(path))["path"] == str(path)
+    assert path.stat().st_size > 0
+
+
+def test_history_is_in_edit_order(service, project_file, monkeypatch):
+    import uuid
+    import bambustudio_mcp.service as service_module
+    # Hand out IDs in reverse sort order so name order and edit order disagree.
+    ids = iter([uuid.UUID(c * 32) for c in "fedcba98"])
+    monkeypatch.setattr(service_module.uuid, "uuid4", lambda: next(ids))
+    opened = service.open_project(str(project_file))
+    revisions = [opened["revision"]]
+    for loops in (3, 4, 5):
+        revisions.append(service.apply_settings(opened["project_id"], revisions[-1], {"wall_loops": loops})["revision"])
+    history = service.inspect_project(opened["project_id"])["history"]
+    assert [entry["revision"] for entry in history] == revisions
+    assert [entry["parent"] for entry in history] == [None] + revisions[:-1]
+
+
+@pytest.mark.parametrize("degrees", [[0, 0, 90], [0, 0, 45], [90, 0, 0], [30, 60, 90]])
+def test_rotate_keeps_instance_in_place(service, opened, degrees):
+    def bounds(path):
+        points = np.vstack([m["vertices"] for m in Project(path).meshes()])
+        return points.min(axis=0), points.max(axis=0)
+
+    low, high = bounds(service._directory(opened["project_id"]) / f"{opened['revision']}.3mf")
+    rotated = service.edit_regions(opened["project_id"], opened["revision"],
+                                   [{"action": "rotate", "instance": 0, "degrees_xyz": degrees}])
+    new_low, new_high = bounds(rotated["path"])
+    assert (new_low[:2] + new_high[:2]) / 2 == pytest.approx((low[:2] + high[:2]) / 2)
+    assert new_low[2] == pytest.approx(0)
 
 
 def test_restore_revision(service, opened):
