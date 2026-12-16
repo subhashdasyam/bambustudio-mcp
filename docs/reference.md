@@ -15,7 +15,7 @@ The server exposes 30 tools over MCP stdio. Tool discovery supplies the current 
 | `list_options` | Search option types, units, ranges, defaults, enums, and scopes |
 | `get_settings` | Read values and their origin at a selected scope |
 | `record_print_context` | Record declared printer, active nozzles, assigned spools, calibration and physical observations |
-| `get_print_guidance` | Report missing inputs, setup mismatches, stale calibration and sourced rules for selected concerns |
+| `get_print_guidance` | Report missing inputs, setup mismatches, stale calibration and sourced rules for selected concerns; optional [quality trials](../src/bambustudio_mcp/data/quality-trials.md) |
 | `diagnose_warning` | Explain native/GUI slice warnings with versioned rules, scoped settings and exact-revision job evidence |
 | `magnet_pause` | Stage or verify one native Bambu pause at a confirmed closing-layer Z |
 | `verify_seams` | Check closed outer-wall joins against confirmed protected and hidden regions on one exact slice plate |
