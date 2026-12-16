@@ -13,7 +13,9 @@
 Give Claude Code or Codex the tools to inspect a part, change its print configuration, and compare actual BambuStudio slices.
 
 **STL or 3MF in. Configured 3MF out.**
-Current release: [0.6.0](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.6.0).
+Current release: [0.7.0](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.7.0).
+
+For cosmetic prints, keep outer-wall seams off the display face using saved seam paint or an oriented seam preset, then verify the resulting joins on the exact slice. See [the seam workflow](docs/seam-placement.md).
 
 Slice warnings now have a built-in diagnosis workflow. `get_job` explains recognized native warnings;
 `diagnose_warning` compares GUI messages with saved settings, geometry candidates and exact-revision job evidence.

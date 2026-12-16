@@ -190,3 +190,9 @@ The exporter uses an external CMake include. It does not edit Studio source file
 
 Use repeated baseline and candidate prints for physical claims.
 See the [physical result procedure](usage.md#check-the-physical-result).
+
+## Version 0.7.0 seam controls
+
+The seam-specific live test uses the supported BambuStudio `02.08.04.57` CLI and a synthetic 20 × 20 × 5 mm box. With `seam_position: back`, it expects 25 closed outer-wall joins in the rear box and zero in the protected front. It then paints the front as a negative control and checks that the new slice flags the 25 front joins even though the process still specifies `back`. Tests also verify wrong-revision and wrong-plate rejection and that incomplete toolpath evidence cannot pass.
+
+The package, lockfile, and MCP initialization report 0.7.0. MCP discovery includes 31 tools. No printer is used.

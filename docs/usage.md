@@ -132,3 +132,5 @@ The export destination must not exist. The server does not overwrite the origina
 
 Choose a candidate from those measurements and your stated priorities.
 Time and material estimates alone cannot establish strength, finish, or fatigue life.
+
+See [cosmetic seam placement and verification](seam-placement.md) for a worked example.

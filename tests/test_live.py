@@ -98,3 +98,43 @@ def test_real_studio_roundtrip(tmp_path):
     # Studio varies generated paths between independent runs. Check estimates and material separately.
     assert reference["total_predication"] == pytest.approx(baseline["result"]["sliced_plates"][0]["total_predication"], rel=.01)
     assert reference["filaments"][0]["total_used_g"] == pytest.approx(baseline["result"]["sliced_plates"][0]["filaments"][0]["total_used_g"], rel=.001)
+
+
+def test_real_studio_rear_seam_verification(tmp_path):
+    import trimesh
+
+    source = tmp_path / "seam-box.stl"
+    mesh = trimesh.creation.box(extents=[20, 20, 5])
+    mesh.apply_translation([0, 0, 2.5])
+    mesh.export(source)
+    service = Service(tmp_path / "native-seam", Runtime())
+    opened = service.open_project(str(source), "Bambu Lab P1S 0.4 nozzle", "0.20mm Standard @BBL X1C",
+                                  ["Bambu PLA Basic @BBL P1S 0.4 nozzle"])
+    pid = opened["project_id"]
+    revised = service.apply_settings(pid, opened["revision"], {"seam_position": "back"})["revision"]
+    job = wait(service, service.start_slice(pid, revised, 1))
+    regions = {"protected_front_mm": [[116, 115, 0], [140, 119, 6]],
+               "hidden_target_mm": [[136, 134, 0], [139, 137, 6]]}
+    report = service.verify_seams(pid, revised, job["job_id"], 1, regions)
+    assert report["archived_seam_position"] == "back"
+    assert report["status"] == "pass" and report["observed_joins"] == 25, report
+    negative = service.verify_seams(pid, revised, job["job_id"], 1,
+                                    {"protected_front_mm": regions["hidden_target_mm"],
+                                     "hidden_target_mm": regions["protected_front_mm"]})
+    assert negative["status"] == "fail" and negative["front_hits"] == 25, negative
+
+    # Paint the normally protected face as a negative control. The actual slice
+    # should honor the 3MF paint even though the saved process still says back.
+    _, _, _, project = service._load(pid, revised)
+    mesh = project.meshes()[0]
+    triangles = mesh["vertices"][mesh["faces"]]
+    front_y = triangles[:, :, 1].min()
+    faces = np.flatnonzero(np.isclose(triangles[:, :, 1], front_y).all(axis=1)).tolist()
+    assert len(faces) == 2
+    painted = service.edit_regions(pid, revised, [{
+        "action": "paint", "kind": "seam", "state": "enforce",
+        "resource_id": mesh["resource_id"], "face_indices": faces,
+    }])["revision"]
+    painted_job = wait(service, service.start_slice(pid, painted, 1))
+    paint_check = service.verify_seams(pid, painted, painted_job["job_id"], 1, regions)
+    assert paint_check["status"] == "fail" and paint_check["front_hits"] == 25, paint_check

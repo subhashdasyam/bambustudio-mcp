@@ -202,6 +202,31 @@ class Service:
         atomic_json(report_path,report)
         return inspection_summary(report,report_path)
 
+    def verify_seams(self, project_id, revision, job_id, plate_index, regions):
+        from .gcode import inspect_sliced_project
+        from .seams import seam_regions
+
+        boxes = seam_regions(regions)
+        if type(plate_index) is not int or plate_index < 1:
+            raise ValueError("Select a positive 1-based plate index")
+        _, _, revision, _ = self._load(project_id, revision)
+        job = self.get_job(job_id)
+        if job["project_id"] != project_id or job["revision"] != revision or job["status"] != "succeeded":
+            raise ValueError("Slice job must have succeeded for this exact project revision")
+        requested_plate = job.get("plate_index")
+        job_dir = self.workspace / "jobs" / identifier(job_id)
+        if requested_plate is None:
+            requested_plate = json.loads((job_dir / "request.json").read_text())["plate_index"]
+        if requested_plate not in (0, plate_index):
+            raise ValueError("The selected plate was not requested in this slice job")
+        report = inspect_sliced_project(job_dir / "sliced.3mf", seam_boxes=boxes, plate_index=plate_index)
+        match = next((p["seam_check"] for p in report["plates"] if "seam_check" in p), None)
+        if match is None:
+            match = {"status": "unknown", "reasons": ["No G-code for the selected plate."]}
+        return dict(match, project_id=project_id, revision=revision, job_id=job_id,
+                    plate_index=plate_index, regions=regions,
+                    archived_seam_position=report["archive_settings"].get("seam_position"))
+
     def diagnose_warning(self, project_id, revision=None, warning_text="", job_id=None, target=None, studio_version=None):
         from .diagnostics import classify, collect_native, native_summary, warning_guide
 
@@ -446,6 +471,8 @@ class Service:
                         if bounds.shape != (2, 3) or not np.isfinite(bounds).all() or (bounds[0] > bounds[1]).any():
                             raise ValueError("Selection bounds require [minimum_xyz, maximum_xyz] in world millimetres")
                         indices = np.flatnonzero(((centers >= bounds[0]) & (centers <= bounds[1])).all(axis=1)).tolist()
+                    if edit["kind"] == "seam" and not indices:
+                        raise ValueError("No seam facets selected; confirm the mesh, coordinates, or explicit face indices")
                     project.paint(edit["resource_id"], indices, edit["state"], edit["kind"])
                 elif action == "layer_heights":
                     settings = {k: v["value"] for k, v in project.get_settings(self.catalog).items()}
