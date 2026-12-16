@@ -13,7 +13,15 @@
 Give Claude Code or Codex the tools to inspect a part, change its print configuration, and compare actual BambuStudio slices.
 
 **STL or 3MF in. Configured 3MF out.**
-Latest release: [**BambuStudio MCP 0.8.0**](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.8.0) · [Release notes](docs/release-0.8.0.md)
+Latest release: [**BambuStudio MCP 0.8.1**](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.8.1) · [Release notes](docs/release-0.8.1.md)
+
+### What’s new in 0.8.1
+
+Bug fixes. [Release notes](docs/release-0.8.1.md)
+
+- **Rotation stays on the plate.** `edit_regions` rotate now keeps the part's XY position instead of turning it about the world origin.
+- **History in edit order.** `inspect_project` lists revisions oldest first, in the order they were made.
+- **Clean failed exports.** `export_project` rejects comparison jobs and never leaves an empty file that blocks a retry.
 
 ### What’s new in 0.8.0
 
@@ -230,7 +238,7 @@ Saved 3MF projects retain their configuration.
 
 ## 🔎 Evidence, without the magic claims
 
-Version 0.8.0 passed **193 automated tests** (7 skipped in the default run). Separate BambuStudio CLI checks verified seam placement, pause timing and an overhang configuration round trip.
+Version 0.8.0 passed **193 automated tests** (7 skipped in the default run). Version 0.8.1 adds regression tests for its three fixes; see [verification](docs/verification.md#version-081-checks). Separate BambuStudio CLI checks verified seam placement, pause timing and an overhang configuration round trip.
 Earlier records also cover Claude Code and Codex workflows.
 See the [evidence and its limits](docs/verification.md) before you interpret these results.
 

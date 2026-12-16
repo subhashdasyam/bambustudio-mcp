@@ -6,10 +6,11 @@
 
 The [evidence directory](../evidence/) contains sanitized results from the implementation session.
 These records describe that run. They do not describe a fresh run on your computer.
+Later release runs, with more tests, are listed under the version checks below.
 
 | Check | Recorded result | Evidence |
 | --- | --- | --- |
-| Automated suite | 33 passes, no failures, no skips | [verification.json](../evidence/verification.json) |
+| Automated suite (initial implementation run) | 33 passes, no failures, no skips | [verification.json](../evidence/verification.json) |
 | Real Studio round trip | Successful | [live-check.json](../evidence/live-check.json) |
 | Claude Code workflow | Change, slice, and export completed | [claude.json](../evidence/claude.json) |
 | Codex workflow | Change, slice, and export completed | [codex.json](../evidence/codex.json) |
@@ -155,7 +156,7 @@ The image contains no BambuStudio runtime or profiles. It cannot slice a model w
 Use the Dockerfile contents as the build spec in Glama Admin.
 Start a build after the repository update.
 Check the public Schema page after Glama completes introspection.
-For 0.8.0, expect 32 tools, eight fixed resources, one resource template, and one prompt.
+For 0.8.1, as for 0.8.0, expect 32 tools, eight fixed resources, one resource template, and one prompt.
 The MCP initialization reports the installed `bambustudio-mcp` package version, not the SDK version.
 Version 0.3.0 adds conditional guidance for curves, detail, domes, flexible feed and support removal.
 Version 0.4.0 adds geometry preflight, highlighted issue locations and G-code comparisons.
@@ -200,3 +201,13 @@ The package, lockfile, and MCP initialization report 0.7.0. MCP discovery includ
 ## Version 0.8.0 checks
 
 The [published release](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.8.0) reports **193 automated passes and seven skips** in the default run. Separate checks on the pinned `02.08.04.57` CLI verified 25 rear joins with none on the protected front, caught a deliberately front-painted slice, verified a single native pause before extrusion at the selected layer, and observed the adjusted 25% and 50% overhang speeds in the re-sliced archive. The older live round-trip test crashed on the synthetic fixture both before and after the seam change and is not counted as a live pass. No physical print was run.
+
+## Version 0.8.1 checks
+
+Version 0.8.1 fixes three bugs and adds regression tests in `tests/test_project.py`:
+
+- `test_rotate_keeps_instance_in_place` (four angle sets) checks that rotation keeps the XY bounding-box centre and places the part on the bed.
+- `test_history_is_in_edit_order` forces revision IDs that sort opposite to edit order and checks the history order.
+- `test_export_rejects_comparison_job_without_leaving_a_file` and `test_failed_sliced_export_leaves_no_file_and_allows_retry` check that a rejected export leaves no file and a retry to the same path works.
+
+Each new test fails on 0.8.0 and passes on 0.8.1. No full default run with all dependencies installed is recorded for 0.8.1 yet. Run `uv run pytest` and record the count before you publish the release.

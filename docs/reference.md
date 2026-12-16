@@ -11,7 +11,7 @@ The server exposes 32 tools over MCP stdio. Tool discovery supplies the current 
 | `get_environment` | Report the runtime, compatibility, profiles path, and catalog coverage |
 | `list_profiles` | Find machine, process, and filament profiles |
 | `open_project` | Copy a saved 3MF or import a model with explicit profiles |
-| `inspect_project` | Inspect objects, volumes, instances, plates, bounds, and revisions |
+| `inspect_project` | Inspect objects, volumes, instances, plates, bounds, and revision history in edit order |
 | `list_options` | Search option types, units, ranges, defaults, enums, and scopes |
 | `get_settings` | Read values and their origin at a selected scope |
 | `record_print_context` | Record declared printer, active nozzles, assigned spools, calibration and physical observations |
@@ -28,7 +28,7 @@ The server exposes 32 tools over MCP stdio. Tool discovery supplies the current 
 | `get_job` | Read persistent job status, native warning explanations, log excerpts, estimates, and output paths |
 | `cancel_job` | Cancel a job and terminate its Studio subprocesses |
 | `compare_candidates` | Compare the baseline with one to seven alternatives |
-| `export_project` | Export a revision to a new destination |
+| `export_project` | Export a revision, or an individual slice job's sliced project, to a new destination |
 | `open_in_studio` | Open a saved revision in the BambuStudio GUI |
 | `list_preset_targets` | List configured reusable-preset libraries without exposing private paths or SSH aliases |
 | `list_presets` | Page process or filament presets by internal name |
@@ -105,6 +105,7 @@ Print-in-place bounds cover the intersecting component boxes. Analysis from an o
 
 The analysis uses project-level process values. Adaptive schedules and local overrides can differ from its nominal grid.
 `start_slice` and `export_project` return `unresolved_geometry_issues` for missing/stale analysis or open high-severity issues.
+`export_project` rejects a comparison job_id; use an individual slice job. A rejected or failed export leaves no file at the destination, so you can retry with the same path.
 These are warnings. They do not block slicing or export. A new revision requires a new analysis.
 
 Concerns include `fine_detail` and `flexible_feed` alongside the original seven categories.
@@ -169,7 +170,7 @@ The same examples exist in [spatial-edits.json](../src/bambustudio_mcp/data/spat
 
 | Action | Behavior |
 | --- | --- |
-| `rotate` | Apply relative XYZ angles about the project origin, then place the selected instance on the bed |
+| `rotate` | Apply relative XYZ angles, keep the instance's XY bounding-box centre where it was, then place it on the bed |
 | `paint` | Enforce, block, or clear support paint or seam paint on selected faces |
 | `modifier_box` | Add a box modifier with local configuration values |
 | `remove_modifier` | Remove a selected modifier volume |
@@ -181,7 +182,7 @@ Modifier boxes use object coordinates in millimeters.
 Paint affects every instance of the shared mesh resource. It replaces earlier subface paint on selected faces.
 Unselected faces retain their paint.
 
-Rotation does not move other instances.
+Rotation does not move other instances. Before 0.8.1, rotation turned the instance about the world origin and could move it off the plate.
 A layer profile replaces the complete previous profile. Its Z values must increase from zero or a positive value.
 Layer heights must obey the nozzle limits.
 
