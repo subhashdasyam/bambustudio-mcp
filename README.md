@@ -13,7 +13,7 @@
 Give Claude Code or Codex the tools to inspect a part, change its print configuration, and compare actual BambuStudio slices.
 
 **STL or 3MF in. Configured 3MF out.**
-Current release: [0.7.0](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.7.0).
+Source version: **0.7.0**. See [GitHub Releases](https://github.com/subhashdasyam/bambustudio-mcp/releases) for the latest published tag.
 
 For cosmetic prints, keep outer-wall seams off the display face using saved seam paint or an oriented seam preset, then verify the resulting joins on the exact slice. See [the seam workflow](docs/seam-placement.md).
 
