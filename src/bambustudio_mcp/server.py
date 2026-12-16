@@ -24,7 +24,7 @@ FILAMENT_INSTRUCTIONS = (
     "Check saved filament settings against the confirmed spool before slicing."
 )
 
-INSTRUCTIONS = f"""Prepare saved BambuStudio projects; never control a printer. Inspect the project and options first. Confirm the actual printer, every active nozzle and filament. Ask for intended loads, critical surfaces and time constraints when missing. {FILAMENT_INSTRUCTIONS} Read bambustudio://quality-guide and call get_print_guidance before recommendations. Record user declarations with record_print_context. Resolve missing inputs and hardware/material mismatches. Run analyze_geometry for the exact revision before slicing, show its highlighted SVG previews, and explain unresolved issue IDs. Ask about moving parts, hinges, fitting holes, cosmetic faces and load direction. Suggest a small cut-out joint coupon before a long moving-part print. Use explicit revisions for changes. Compare alternatives against an unchanged baseline. Review get_job inspection or call inspect_slice for existing sliced archives. Check commands separately from saved settings. Use matched physical samples for fit and finish decisions. Geometry and slicer estimates do not prove strength or finish. Read bambustudio://guide before recommendations. Studio's unsaved GUI state is not synchronized. For a GUI slicing warning, call diagnose_warning first with its exact text, saved revision, affected object/plate and GUI version when known. Review get_job native_diagnostics and supply its slice job_id for reproduction. Use bundled warning rules, saved settings, geometry and G-code evidence before external research. Unknown warnings stay unknown; source lookup is a last fallback and must match the Studio version, never assume master. No warning in CLI artifacts does not establish resolution in the GUI. Poll jobs until terminal status. Preserve the original and export to a new filename."""
+INSTRUCTIONS = f"""Prepare saved BambuStudio projects; never control a printer. Inspect the project and options first. Confirm the actual printer, every active nozzle and filament. Ask for intended loads, critical surfaces and time constraints when missing. {FILAMENT_INSTRUCTIONS} Read bambustudio://quality-guide and call get_print_guidance before recommendations. Record user declarations with record_print_context. Resolve missing inputs and hardware/material mismatches. Run analyze_geometry for the exact revision before slicing, show its highlighted SVG previews, and explain unresolved issue IDs. Ask about moving parts, hinges, fitting holes, cosmetic faces and load direction. Suggest a small cut-out joint coupon before a long moving-part print. Use explicit revisions for changes. Compare alternatives against an unchanged baseline. Review get_job inspection or call inspect_slice for existing sliced archives. Check commands separately from saved settings. Use matched physical samples for fit and finish decisions. Geometry and slicer estimates do not prove strength or finish. Read bambustudio://guide before recommendations. Studio's unsaved GUI state is not synchronized. For a GUI slicing warning, call diagnose_warning first with its exact text, saved revision, affected object/plate and GUI version when known. Review get_job native_diagnostics and supply its slice job_id for reproduction. Use bundled warning rules, saved settings, geometry and G-code evidence before external research. Unknown warnings stay unknown; source lookup is a last fallback and must match the Studio version, never assume master. No warning in CLI artifacts does not establish resolution in the GUI. For a cosmetic seam, confirm the aesthetic front and hidden strip with the user; geometry alone cannot determine intent. Use revision-scoped seam painting or supported seam_position settings, then verify_seams for the exact completed slice and plate. Fail or unknown is not a clean-seam result: adjust and reslice, or inspect Studio's Seam preview and ask for confirmation. Poll jobs until terminal status. Preserve the original and export to a new filename."""
 
 
 def compact_result(report):
@@ -117,6 +117,19 @@ def create_server(service=None):
         Compact results retain counts, shared path totals and bead-edge margins; raw paths stay at report_path. Geometry comparisons link paths to issue IDs from the exact revision. Unknown firmware, plate origins and extruder mappings remain unknown. Targets do not establish actual temperatures or physical fusion.
         """
         return compact_result(await asyncio.to_thread(service.inspect_slice, project_id, revision, job_id))
+
+    @mcp.tool(annotations=read)
+    async def verify_seams(project_id: str, revision: str, job_id: str, plate_index: int,
+                           regions: dict) -> Annotated[CallToolResult, dict]:
+        """Check inferred outer-wall joins against confirmed seam regions for one completed slice plate.
+
+        Give protected_front_mm and hidden_target_mm as nonoverlapping [min_xyz,max_xyz]
+        boxes in absolute plate G-code millimetres. Do not copy mesh-relative bounds.
+        Pass requires observed closed joins, none touching the front or outside the
+        target, and no unsupported seam evidence. Never implies a mark-free print.
+        """
+        return compact_result(await asyncio.to_thread(service.verify_seams, project_id, revision,
+                                                      job_id, plate_index, regions))
 
     @mcp.tool(annotations=write)
     async def apply_settings(project_id: str, revision: str, changes: dict, scope: str = "project", target: dict | None = None) -> dict:

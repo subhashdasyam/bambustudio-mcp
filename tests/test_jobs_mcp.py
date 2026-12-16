@@ -177,7 +177,7 @@ async def test_mcp_stdio_protocol(tmp_path, fake_runtime, project_file):
             assert "threaded shelf" in prompt.messages[0].content.text
             tools = await client.list_tools()
             assert {"list_options", "apply_settings", "edit_regions", "start_slice"} <= {t.name for t in tools.tools}
-            assert {"record_print_context", "get_print_guidance", "inspect_slice", "diagnose_warning"} <= {t.name for t in tools.tools}
+            assert {"record_print_context", "get_print_guidance", "inspect_slice", "diagnose_warning", "verify_seams"} <= {t.name for t in tools.tools}
             result = await client.call_tool("list_options", {"query": "wall_loops"})
             assert not result.isError
             assert 'Wall loops' in result.content[0].text

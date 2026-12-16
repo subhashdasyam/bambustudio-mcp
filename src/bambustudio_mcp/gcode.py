@@ -17,7 +17,7 @@ SETTING_KEYS = {
     "small_perimeter_threshold", "wall_loops", "sparse_infill_density",
     "sparse_infill_pattern", "nozzle_diameter", "filament_type",
     "ironing_type", "ironing_spacing", "line_width",
-    "extruder_offset",
+    "extruder_offset", "seam_position", "spiral_mode", "seam_slope_type",
     "initial_layer_line_width", "outer_wall_line_width", "inner_wall_line_width",
     "top_surface_line_width", "sparse_infill_line_width", "internal_solid_infill_line_width", "support_line_width",
 }
@@ -54,9 +54,11 @@ def _summary(values):
     }
 
 
-def _inspect(stream, settings, geometry_report=None):
+def _inspect(stream, settings, geometry_report=None, seam_boxes=None):
     from .toolpaths import ToolpathComparison
     comparison = ToolpathComparison(geometry_report, settings)
+    from .seams import SeamInspection
+    seams = SeamInspection(seam_boxes) if seam_boxes is not None else None
     feature, layer_z, layer_height = None, None, None
     xyz = dict.fromkeys("XYZ", 0.0)
     known_xyz = dict.fromkeys("XYZ", False)
@@ -79,7 +81,11 @@ def _inspect(stream, settings, geometry_report=None):
         if not code.strip():
             if comment.startswith("FEATURE: "):
                 feature = comment[9:].strip()[:80]
+                if seams and feature not in {"Outer wall", "Overhang wall"}:
+                    seams.boundary()
             elif comment.startswith("Z_HEIGHT: "):
+                if seams:
+                    seams.boundary()
                 layer_z = _number(comment[10:])
             elif comment.startswith("LAYER_HEIGHT: "):
                 layer_height = _number(comment[14:])
@@ -95,6 +101,9 @@ def _inspect(stream, settings, geometry_report=None):
             continue
         match = COMMAND.match(code)
         if not match:
+            if seams and feature is not None:
+                seams.boundary()
+                seams.unknown("Unrecognized executable syntax inside a labeled toolpath.")
             reasons.add("Unrecognized executable G-code syntax")
             temperature_uncertain = True
             continue
@@ -110,11 +119,17 @@ def _inspect(stream, settings, geometry_report=None):
         if command in {"M620", "M621"}:
             reasons.add("Firmware filament-selection macros are not evaluated")
         if "{" in code or "[" in code:
+            if seams and feature is not None:
+                seams.boundary()
+                seams.unknown("Unexpanded expressions inside a labeled toolpath.")
             reasons.add("Unexpanded expressions are not evaluated")
             temperature_uncertain = True
             continue
         if command.startswith("T"):
             selected = int(command[1:])
+            # BambuStudio's GCodeProcessor treats these as firmware commands, not tools.
+            if selected in {255, 1000, 1100}:
+                continue
             if selected != tool:
                 temperature = None
                 temperature_uncertain = True
@@ -177,6 +192,18 @@ def _inspect(stream, settings, geometry_report=None):
                     comparison.move(a,b,delta_e>0,feature,line_number,command,words,bool(conditional_depth))
             elif has_motion and relevant and delta_e > 0:
                 comparison.unknown("Some labeled object paths lacked a known absolute XY frame.")
+            if seams:
+                if delta_e > 0 and moving:
+                    if layer_z is not None and feature is None:
+                        seams.unknown("Unlabeled extrusion occurred inside a slicer layer.")
+                    seams.move(tuple(previous_xyz[k] for k in "XYZ"), tuple(position[k] for k in "XYZ"),
+                               feature, line_number,
+                               supported_coordinates and start_known and all(known_xyz.values())
+                               and not conditional_depth and tool == 0 and layer_z is not None
+                               and abs(layer_z - position["Z"]) <= .001,
+                               command in {"G2", "G3"})
+                elif has_motion or delta_e < 0:
+                    seams.boundary()
             if delta_e <= 0 or not moving:
                 continue
             label = feature or "Unlabeled"
@@ -214,7 +241,17 @@ def _inspect(stream, settings, geometry_report=None):
     if first is not None and first["status"] == "mismatch":
         issues.append({"code": "first_object_temperature_mismatch", "severity": "warning",
                        "message": "The nozzle target at the first labeled object extrusion differs from the archived first-layer target."})
-    return {"status": "unknown" if reasons else "warning" if issues else "observed",
+    if seams:
+        if settings.get("seam_position") == "random" or embedded.get("seam_position") == "random":
+            seams.unknown("Random seam placement does not establish a repeatable hidden seam.")
+        if settings.get("spiral_mode") not in (None, False, 0, "0", "false"):
+            seams.unknown("Spiral mode does not produce ordinary closed layer seams.")
+        if settings.get("seam_slope_type") not in (None, "none", "None", "0", 0):
+            seams.unknown("Scarf seam extents are not checked by closed-join inspection.")
+        if tools - {0}:
+            seams.unknown("Nonzero extrusion tools require an explicit tool coordinate mapping.")
+    return {**({"seam_check": seams.result()} if seams else {}),
+            "status": "unknown" if reasons else "warning" if issues else "observed",
             "issues": issues, "first_object_extrusion": first, "gcode_settings": embedded,
             "object_layers": {"count": len(layers), "z_range_mm": [min(layers), max(layers)] if layers else None,
                               "nominal_height_counts": [{"height_mm": value, "extrusion_moves": count}
@@ -226,7 +263,7 @@ def _inspect(stream, settings, geometry_report=None):
                          for key, value in features.items()}}
 
 
-def inspect_sliced_project(path, geometry_report=None):
+def inspect_sliced_project(path, geometry_report=None, seam_boxes=None, plate_index=None):
     """Inspect each embedded plate G-code; never run it or change the archive."""
     with zipfile.ZipFile(path) as archive:
         infos = archive.infolist()
@@ -243,8 +280,12 @@ def inspect_sliced_project(path, geometry_report=None):
             geometry_report=dict(geometry_report,coordinate_frame_unknown="Multiple plate origins require a plate-to-model mapping; geometry correlation was skipped.")
         for info in infos:
             if re.fullmatch(r"Metadata/plate_\d+\.gcode", info.filename):
+                if seam_boxes is not None and info.filename != f"Metadata/plate_{plate_index}.gcode":
+                    continue
                 with archive.open(info) as binary, io.TextIOWrapper(binary, encoding="utf-8", errors="replace") as stream:
-                    plates.append(dict(path=info.filename, **_inspect(stream, settings, geometry_report)))
+                    plates.append(dict(path=info.filename, **_inspect(
+                        stream, settings, geometry_report,
+                        seam_boxes if info.filename == f"Metadata/plate_{plate_index}.gcode" else None)))
     issues = []
     threshold = settings.get("small_perimeter_threshold")
     thresholds = threshold if isinstance(threshold, list) else [threshold]

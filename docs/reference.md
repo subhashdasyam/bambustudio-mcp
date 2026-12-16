@@ -17,6 +17,7 @@ The server exposes 30 tools over MCP stdio. Tool discovery supplies the current 
 | `record_print_context` | Record declared printer, active nozzles, assigned spools, calibration and physical observations |
 | `get_print_guidance` | Report missing inputs, setup mismatches, stale calibration and sourced rules for selected concerns |
 | `diagnose_warning` | Explain native/GUI slice warnings with versioned rules, scoped settings and exact-revision job evidence |
+| `verify_seams` | Check closed outer-wall joins against confirmed protected and hidden regions on one exact slice plate |
 | `inspect_slice` | Inspect embedded G-code targets, nominal object layers and feature feed commands without execution |
 | `apply_settings` | Validate a batch and create a new revision |
 | `restore_revision` | Copy a historical revision into a new head |
@@ -129,7 +130,7 @@ The inspector applies a common archived extruder offset. Different offsets or mu
 Use `inspect_slice` for an existing sliced import or an exact succeeded job.
 
 Inspection reports commanded targets and nominal slicer comments. It does not measure temperature, attained speed or physical quality.
-Unsupported firmware branches and tool mappings remain unknown. Wall order and seam locations still require preview review.
+Unsupported firmware branches and tool mappings remain unknown. Wall order still requires preview review. For outer-wall joins use the separate [seam verifier](seam-placement.md); verify unknowns in Studio Preview.
 
 Profile resolution includes inherited and included templates when importing with explicit profiles.
 Existing saved projects retain their embedded startup commands. Re-import with corrected profiles and slice again to replace old commands.
