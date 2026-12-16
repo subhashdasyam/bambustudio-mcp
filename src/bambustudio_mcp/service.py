@@ -135,7 +135,7 @@ class Service:
             atomic_json(directory / "print-context.json", record)
         return self.get_print_guidance(project_id, revision)
 
-    def get_print_guidance(self, project_id, revision=None):
+    def get_print_guidance(self, project_id, revision=None, quality_scenario=None, quality_evidence=None):
         from .preparation import prepare
 
         directory, _, revision, project = self._load(project_id, revision)
@@ -160,6 +160,21 @@ class Service:
             report["inferred_concerns"]=sorted(inferred)
             if "print_in_place" in inferred:
                 report["test_piece_recommendation"]="Use CAD or a manual Studio cut to isolate the risky joint with its mating surfaces. Preserve clearance, orientation and the original process. The MCP does not generate a cut-out automatically."
+        if quality_scenario is not None:
+            from .quality_trials import candidate
+            plates = project.describe()["plates"]
+            settings = dict(project.settings)
+            if len(plates) == 1:
+                bed = project.get_settings(self.catalog, "plate", {"plate_index": 1}).get("curr_bed_type")
+                if bed:
+                    settings["curr_bed_type"] = bed["value"]
+            if record.get("revision") != revision:
+                report["quality_trial"] = {"status": "needs_evidence", "changes": {},
+                                           "reason": "Confirm the print setup on this exact revision first."}
+            else:
+                report["quality_trial"] = candidate(self.catalog, settings, context, quality_scenario,
+                                                    quality_evidence if quality_evidence is not None else {},
+                                                    len(plates) == 1)
         return report
 
     @staticmethod

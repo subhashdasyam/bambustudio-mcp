@@ -24,7 +24,7 @@ FILAMENT_INSTRUCTIONS = (
     "Check saved filament settings against the confirmed spool before slicing."
 )
 
-INSTRUCTIONS = f"""Prepare saved BambuStudio projects; never control a printer. Inspect the project and options first. Confirm the actual printer, every active nozzle and filament. Ask for intended loads, critical surfaces and time constraints when missing. {FILAMENT_INSTRUCTIONS} Read bambustudio://quality-guide and call get_print_guidance before recommendations. Record user declarations with record_print_context. Resolve missing inputs and hardware/material mismatches. Run analyze_geometry for the exact revision before slicing, show its highlighted SVG previews, and explain unresolved issue IDs. Ask about moving parts, hinges, fitting holes, cosmetic faces and load direction. Suggest a small cut-out joint coupon before a long moving-part print. Use explicit revisions for changes. Compare alternatives against an unchanged baseline. Review get_job inspection or call inspect_slice for existing sliced archives. Check commands separately from saved settings. Use matched physical samples for fit and finish decisions. Geometry and slicer estimates do not prove strength or finish. Read bambustudio://guide before recommendations. Studio's unsaved GUI state is not synchronized. For a GUI slicing warning, call diagnose_warning first with its exact text, saved revision, affected object/plate and GUI version when known. Review get_job native_diagnostics and supply its slice job_id for reproduction. Use bundled warning rules, saved settings, geometry and G-code evidence before external research. Unknown warnings stay unknown; source lookup is a last fallback and must match the Studio version, never assume master. No warning in CLI artifacts does not establish resolution in the GUI. For a cosmetic seam, confirm the aesthetic front and hidden strip with the user; geometry alone cannot determine intent. Use revision-scoped seam painting or supported seam_position settings, then verify_seams for the exact completed slice and plate. Fail or unknown is not a clean-seam result: adjust and reslice, or inspect Studio's Seam preview and ask for confirmation. For magnet pockets, read bambustudio://magnet-pockets; get the user's confirmation of the roof layer and physical clearance before staging a pause. Poll jobs until terminal status. Preserve the original and export to a new filename."""
+INSTRUCTIONS = f"""Prepare saved BambuStudio projects; never control a printer. Inspect the project and options first. Confirm the actual printer, every active nozzle and filament. Ask for intended loads, critical surfaces and time constraints when missing. {FILAMENT_INSTRUCTIONS} Read bambustudio://quality-guide and call get_print_guidance before recommendations. Record user declarations with record_print_context. Resolve missing inputs and hardware/material mismatches. Run analyze_geometry for the exact revision before slicing, show its highlighted SVG previews, and explain unresolved issue IDs. Ask about moving parts, hinges, fitting holes, cosmetic faces and load direction. Suggest a small cut-out joint coupon before a long moving-part print. Use explicit revisions for changes. Compare alternatives against an unchanged baseline. Review get_job inspection or call inspect_slice for existing sliced archives. Check commands separately from saved settings. Use matched physical samples for fit and finish decisions. Geometry and slicer estimates do not prove strength or finish. Read bambustudio://guide before recommendations. Studio's unsaved GUI state is not synchronized. For a GUI slicing warning, call diagnose_warning first with its exact text, saved revision, affected object/plate and GUI version when known. Review get_job native_diagnostics and supply its slice job_id for reproduction. Use bundled warning rules, saved settings, geometry and G-code evidence before external research. Unknown warnings stay unknown; source lookup is a last fallback and must match the Studio version, never assume master. No warning in CLI artifacts does not establish resolution in the GUI. For a cosmetic seam, confirm the aesthetic front and hidden strip with the user; geometry alone cannot determine intent. Use revision-scoped seam painting or supported seam_position settings, then verify_seams for the exact completed slice and plate. Fail or unknown is not a clean-seam result: adjust and reslice, or inspect Studio's Seam preview and ask for confirmation. For magnet pockets, read bambustudio://magnet-pockets; get the user's confirmation of the roof layer and physical clearance before staging a pause. For preventive quality settings or print defects, read bambustudio://quality-trials and request one revision-scoped quality candidate. Never apply universal numeric overrides. Poll jobs until terminal status. Preserve the original and export to a new filename."""
 
 
 def compact_result(report):
@@ -87,12 +87,15 @@ def create_server(service=None):
         return service.record_print_context(project_id, revision, context)
 
     @mcp.tool(annotations=read)
-    def get_print_guidance(project_id: str, revision: str | None = None) -> dict:
+    def get_print_guidance(project_id: str, revision: str | None = None,
+                           quality_scenario: str | None = None, quality_evidence: dict | None = None) -> dict:
         """Return deterministic missing-input questions, context/settings mismatches and sourced rules for selected concerns.
 
         Select concerns from bambustudio://quality-guide. Inputs are user declarations; no physical quality is inferred.
+        Optional quality_scenario and quality_evidence produce one read-only preventive or defect-driven candidate,
+        using the current Bambu catalog and confirmed matching setup. See bambustudio://quality-trials.
         """
-        return service.get_print_guidance(project_id, revision)
+        return service.get_print_guidance(project_id, revision, quality_scenario, quality_evidence)
 
     @mcp.tool(annotations=read)
     async def diagnose_warning(project_id: str, revision: str | None = None, warning_text: str = "",
@@ -218,6 +221,10 @@ def create_server(service=None):
     @mcp.resource("bambustudio://magnet-pockets")
     def magnet_pocket_guide() -> str:
         return files("bambustudio_mcp.data").joinpath("magnet-pockets.md").read_text(encoding="utf-8")
+
+    @mcp.resource("bambustudio://quality-trials")
+    def quality_trial_guide() -> str:
+        return files("bambustudio_mcp.data").joinpath("quality-trials.md").read_text(encoding="utf-8")
 
     @mcp.resource("bambustudio://guide")
     def guide() -> str:
