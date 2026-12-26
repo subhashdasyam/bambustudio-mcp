@@ -43,7 +43,7 @@ import json, pathlib, sys, time
 args=sys.argv[1:]
 if '--help' in args:
  pathlib.Path('result.json').write_text('{}')
- print('BambuStudio-02.08.04.57:'); sys.exit(0)
+ print('BambuStudio-02.09.02.65:'); sys.exit(0)
 if '--slice' in args:
  if pathlib.Path(__file__+'.sleep').exists(): time.sleep(60)
  pathlib.Path('sliced.3mf').write_bytes(pathlib.Path('input.3mf').read_bytes())

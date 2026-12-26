@@ -33,7 +33,7 @@ def test_real_studio_warning_diagnosis(tmp_path):
     service.analyze_geometry(pid, revision)
     job = wait(service, service.start_slice(pid, revision))
     assert any("floating_regions" in message["rule_ids"] for message in job["native_diagnostics"]["messages"]), job["native_diagnostics"]
-    diagnosis = service.diagnose_warning(pid, revision, "floating regions", job["job_id"], {"plate_index": 1}, "02.08.04.57")
+    diagnosis = service.diagnose_warning(pid, revision, "floating regions", job["job_id"], {"plate_index": 1}, "02.09.02.65")
     assert diagnosis["reproduction"] == "warning_class_observed"
     assert diagnosis["geometry"]["related_issue_count"] > 0
     assert len(compact_result(diagnosis).model_dump_json(by_alias=True).encode()) < 60_000
@@ -160,3 +160,163 @@ def test_real_studio_native_magnet_pause(tmp_path):
     report = service.magnet_pause(pid, staged["revision"], new_job["job_id"], 1, 3.2)
     assert report["status"] == "before_model_extrusion", report
     assert report["pause_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_real_studio_mcp_quality_and_export(tmp_path):
+    """Check a real stdio MCP workflow, not only direct Python service calls."""
+    import asyncio
+    import sys
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    params = StdioServerParameters(
+        command=sys.executable, args=["-m", "bambustudio_mcp.server"],
+        env=dict(os.environ, BAMBUSTUDIO_WORKSPACE=str(tmp_path / "stdio")),
+    )
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
+        initialized = await session.initialize()
+        assert initialized.serverInfo.version == "0.9.0"
+        assert len((await session.list_tools()).tools) == 32
+
+        async def call(name, arguments):
+            result = await session.call_tool(name, arguments)
+            assert not result.isError, result
+            return result.structuredContent or json.loads(result.content[0].text)
+
+        environment = await call("get_environment", {})
+        assert environment["compatible"] and environment["version"] == "02.09.02.65"
+        opened = await call("open_project", {
+            "path": os.environ["BAMBUSTUDIO_TEST_MODEL"],
+            "machine_profile": "Bambu Lab P1S 0.4 nozzle",
+            "process_profile": "0.20mm Standard @BBL X1C",
+            "filament_profiles": ["Bambu PLA Basic @BBL P1S 0.4 nozzle"],
+        })
+        pid, revision = opened["project_id"], opened["revision"]
+        # Studio includes a support-material profile alongside the PLA slot;
+        # preserve the existing vector sizes, rather than guessing a scalar.
+        source = Project(next((tmp_path / "stdio" / "projects" / pid).glob("*.3mf")))
+        n = len(source.settings["overhang_2_4_speed"])
+        changes = {
+            "wall_loops": 3,
+            "enable_overhang_speed": [True] * n,
+            "overhang_2_4_speed": [40] * n,
+            "overhang_3_4_speed": [24] * n,
+        }
+        revised = (await call("apply_settings", {"project_id": pid, "revision": revision, "changes": changes}))["revision"]
+        job = await call("start_slice", {"project_id": pid, "revision": revised, "plate_index": 1})
+        async with asyncio.timeout(180):
+            while job["status"] in {"queued", "running"}:
+                await asyncio.sleep(.2)
+                job = await call("get_job", {"job_id": job["job_id"]})
+        assert job["status"] == "succeeded", job
+        destination = tmp_path / "exported.3mf"
+        exported = await call("export_project", {
+            "project_id": pid, "revision": revised, "destination": str(destination), "job_id": job["job_id"],
+        })
+        assert exported["sliced"]
+        output = Project(destination)
+        assert output.settings["wall_loops"] == "3"
+        assert all(float(v) == 40 for v in output.settings["overhang_2_4_speed"])
+        assert all(float(v) == 24 for v in output.settings["overhang_3_4_speed"])
+        assert any(name.endswith(".gcode") for name in output.entries)
+        assert destination.read_bytes() == (Path(job["directory"]) / "sliced.3mf").read_bytes()
+
+
+@pytest.mark.parametrize(("machine", "process", "filament"), [
+    ("Bambu Lab A1 0.4 nozzle", "0.20mm Standard @BBL A1", "Bambu PLA Basic @BBL A1"),
+    ("Bambu Lab P2S 0.4 nozzle", "0.20mm Standard @BBL P2S", "Bambu PLA Basic @BBL P2S"),
+    ("Bambu Lab H2D 0.4 nozzle", "0.20mm Standard @BBL H2D", "Bambu PLA Basic @BBL H2D"),
+])
+def test_real_studio_other_machine_profile_slice(tmp_path, machine, process, filament):
+    """Representative machine-profile imports; not a physical/multi-material test."""
+    service = Service(tmp_path / "native-profile", Runtime())
+    opened = service.open_project(os.environ["BAMBUSTUDIO_TEST_MODEL"], machine, process, [filament])
+    pid, revision = opened["project_id"], opened["revision"]
+    if machine == "Bambu Lab H2D 0.4 nozzle":
+        # Bare H2D profile import cannot slice in either Studio version.
+        # This synthetic test declares precisely two standard 0.4 mm nozzles.
+        # Never infer the actual user's installed hardware from the profile name.
+        incomplete = service.start_slice(pid, revision, 1)
+        end = time.monotonic() + 180
+        while incomplete["status"] in {"queued", "running"} and time.monotonic() < end:
+            time.sleep(.1)
+            incomplete = service.get_job(incomplete["job_id"])
+        assert incomplete["status"] == "failed", incomplete
+        assert any("no_valid_nozzle" in message["rule_ids"]
+                   for message in incomplete["native_diagnostics"]["messages"])
+        revision = service.apply_settings(pid, revision, {
+            "extruder_nozzle_count": [1, 1],
+            "extruder_nozzle_volume_type": ["Standard", "Standard"],
+            "extruder_nozzle_diameter": [0.4, 0.4],
+            "extruder_nozzle_slot": [0, 1],
+        })["revision"]
+    job = wait(service, service.start_slice(pid, revision, 1))
+    result = job["result"]["sliced_plates"][0]
+    assert result["total_predication"] > 0
+    assert any(f["total_used_g"] > 0 for f in result["filaments"])
+    sliced = Project(Path(job["directory"]) / "sliced.3mf")
+    assert any(name.endswith(".gcode") for name in sliced.entries)
+    assert sliced.settings["printer_settings_id"] == machine
+
+
+@pytest.mark.skipif(not os.environ.get("BAMBUSTUDIO_TEST_LEGACY_3MF"), reason="Optional legacy Studio archive not configured")
+def test_real_studio_open_legacy_project_without_overwriting(tmp_path):
+    source = Path(os.environ["BAMBUSTUDIO_TEST_LEGACY_3MF"])
+    original = source.read_bytes()
+    service = Service(tmp_path / "legacy", Runtime())
+    opened = service.open_project(str(source))
+    pid, rev = opened["project_id"], opened["revision"]
+    revision = service.apply_settings(pid, rev, {"wall_loops": 3})["revision"]
+    job = wait(service, service.start_slice(pid, revision, 1))
+    archive = Project(Path(job["directory"]) / "sliced.3mf")
+    assert archive.settings["wall_loops"] == "3"
+    assert any(name.endswith(".gcode") for name in archive.entries)
+    assert source.read_bytes() == original
+
+
+@pytest.mark.skipif(not os.environ.get("BAMBUSTUDIO_TEST_LEGACY_WORKSPACE"), reason="Optional old Studio workspace not configured")
+def test_real_studio_existing_workspace_upgrade_keeps_history(tmp_path):
+    import hashlib
+    import shutil
+
+    workspace = tmp_path / "upgraded"
+    shutil.copytree(os.environ["BAMBUSTUDIO_TEST_LEGACY_WORKSPACE"], workspace)
+    runtime = Runtime()
+    env = runtime.require()
+    assert env["version"] == "02.09.02.65" and env["profile_origin"] == "matching_bundled"
+    assert env["binary_sha256"] == hashlib.sha256((runtime.executable.parent / "bin/bambu-studio").read_bytes()).hexdigest()
+    profiles = runtime.list_profiles("Bambu Lab P1S 0.4 nozzle", "machine")
+    assert any(Path(p["path"]).is_relative_to(runtime.profiles) for p in profiles)
+
+    old_profiles = os.environ.get("BAMBUSTUDIO_TEST_OLD_PROFILES")
+    if old_profiles:
+        mixed = Runtime(str(runtime.executable), old_profiles)
+        assert not mixed.environment()["compatible"]
+        assert mixed.environment()["profile_origin"] == "different_bundled"
+
+    service = Service(workspace, runtime)
+    old_job_dir = next(p for p in (workspace / "jobs").iterdir()
+                       if p.is_dir() and (p / "state.json").is_file()
+                       and json.loads((p / "state.json").read_text())["status"] == "succeeded")
+    old_job = json.loads((old_job_dir / "state.json").read_text())
+    old_request = json.loads((old_job_dir / "request.json").read_text())
+    assert old_request["environment"]["version"] == "02.08.04.57"
+    original = (old_job_dir / "sliced.3mf").read_bytes()
+    pid, revision = old_job["project_id"], old_job["revision"]
+    old_export = tmp_path / "old-export.3mf"
+    service.export_project(pid, revision, str(old_export), old_job["job_id"])
+    assert old_export.read_bytes() == original
+
+    fresh = wait(service, service.start_slice(pid, revision, 1))
+    assert fresh["job_id"] != old_job["job_id"]
+    request = json.loads((Path(fresh["directory"]) / "request.json").read_text())
+    assert request["environment"]["version"] == env["version"]
+    assert request["environment"]["binary_sha256"] == env["binary_sha256"]
+    assert request["environment"]["profile_origin"] == "matching_bundled"
+    new_export = tmp_path / "new-export.3mf"
+    service.export_project(pid, revision, str(new_export), fresh["job_id"])
+    assert any(name.endswith(".gcode") for name in Project(new_export).entries)
+    assert new_export.read_bytes() == (Path(fresh["directory"]) / "sliced.3mf").read_bytes()
+    assert (old_job_dir / "sliced.3mf").read_bytes() == original
+    assert old_export.read_bytes() == original

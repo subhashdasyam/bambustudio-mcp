@@ -1,0 +1,298 @@
+{
+  "old_options": 603,
+  "new_options": 653,
+  "added": [
+    "ams_nozzle_idx",
+    "aux_fan_independent_control",
+    "aux_fan_standard_side",
+    "close_optional_fan_first_x_layers",
+    "cross_part_color_penetration",
+    "default_wipe_tower_pos",
+    "effect_plate_temp",
+    "effect_plate_temp_initial_layer",
+    "extruder_nozzle_diameter",
+    "extruder_nozzle_slot",
+    "filament_dev_value_count",
+    "filament_diameter_map",
+    "filament_idle_travel_cooling_enabled",
+    "filament_pre_heating_enabled",
+    "filament_prime_tower_speed_factor_curve",
+    "filament_retract_length_toolchange",
+    "filament_retract_restart_extra_toolchange",
+    "fins_extrude_safe_temp",
+    "first_x_layer_optional_fan_speed",
+    "handle_hotend_as_extruder",
+    "hotend_cooling_rate_on_rack",
+    "min_temperature_when_ec",
+    "multi_nozzle_diameter_mode",
+    "optional_cooling_fan_speed",
+    "optional_fan_full_speed_layer",
+    "prime_tower_acceleration",
+    "prime_tower_feedrate_factor",
+    "prime_tower_ironing_speed",
+    "prime_tower_line_ironing",
+    "prime_tower_line_width",
+    "prime_tower_ramming_line_width",
+    "prime_tower_side_scrape",
+    "prime_tower_side_scrape_along_length",
+    "prime_tower_side_scrape_face",
+    "prime_tower_side_scrape_height",
+    "prime_tower_side_scrape_length",
+    "prime_tower_side_scrape_point_spacing",
+    "prime_tower_side_scrape_speed",
+    "prime_tower_side_scrape_wall_gap",
+    "prime_tower_tail_slowdown_volume",
+    "prime_tower_tail_speed_factor",
+    "prime_tower_wipe_distance",
+    "prime_tower_wipe_speed",
+    "printer_nozzle_diameter_mode",
+    "process_nozzle_diameter_mode",
+    "project_support_bottom_z_distance",
+    "project_support_top_z_distance",
+    "seam_embedded_headroom",
+    "sync_auxiliary_fan_to_second_fan",
+    "tree_support_tip_diameter"
+  ],
+  "removed": [],
+  "changed": [
+    {
+      "key": "curr_bed_type",
+      "enum_values": {
+        "old": [
+          "Cool Plate",
+          "Engineering Plate",
+          "High Temp Plate",
+          "Textured PEI Plate",
+          "Supertack Plate"
+        ],
+        "new": [
+          "Cool Plate",
+          "Engineering Plate",
+          "High Temp Plate",
+          "Textured PEI Plate",
+          "Supertack Plate",
+          "3D Effect Plate"
+        ]
+      }
+    },
+    {
+      "key": "default_nozzle_volume_type",
+      "enum_values": {
+        "old": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "E3D High Flow"
+        ],
+        "new": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "TPU285",
+          "E3D High Flow"
+        ]
+      },
+      "serialized_enum_values": {
+        "old": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "E3D High Flow"
+        ],
+        "new": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "TPU285",
+          "E3D High Flow"
+        ]
+      }
+    },
+    {
+      "key": "extruder_nozzle_volume_type",
+      "enum_values": {
+        "old": [
+          "Standard",
+          "High Flow",
+          "TPU High Flow",
+          "E3D High Flow"
+        ],
+        "new": [
+          "Standard",
+          "High Flow",
+          "TPU High Flow",
+          "TPU285",
+          "E3D High Flow"
+        ]
+      },
+      "serialized_enum_values": {
+        "old": [
+          "Standard",
+          "High Flow",
+          "TPU High Flow",
+          "E3D High Flow"
+        ],
+        "new": [
+          "Standard",
+          "High Flow",
+          "TPU High Flow",
+          "TPU285",
+          "E3D High Flow"
+        ]
+      }
+    },
+    {
+      "key": "initial_layer_infill_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "initial_layer_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "inner_wall_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "interlocking_beam",
+      "scopes": {
+        "old": [
+          "project"
+        ],
+        "new": [
+          "project",
+          "object",
+          "volume",
+          "height_range"
+        ]
+      }
+    },
+    {
+      "key": "internal_solid_infill_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "nozzle_temperature",
+      "min": {
+        "old": 0,
+        "new": 165
+      }
+    },
+    {
+      "key": "nozzle_temperature_initial_layer",
+      "min": {
+        "old": 0,
+        "new": 165
+      }
+    },
+    {
+      "key": "nozzle_temperature_range_high",
+      "readonly": {
+        "old": null,
+        "new": true
+      }
+    },
+    {
+      "key": "nozzle_temperature_range_low",
+      "readonly": {
+        "old": null,
+        "new": true
+      }
+    },
+    {
+      "key": "nozzle_volume_type",
+      "enum_values": {
+        "old": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "E3D High Flow"
+        ],
+        "new": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "TPU285",
+          "E3D High Flow"
+        ]
+      },
+      "serialized_enum_values": {
+        "old": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "E3D High Flow"
+        ],
+        "new": [
+          "Standard",
+          "High Flow",
+          "Hybrid",
+          "TPU High Flow",
+          "TPU285",
+          "E3D High Flow"
+        ]
+      }
+    },
+    {
+      "key": "outer_wall_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "skeleton_infill_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "skin_infill_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "sparse_infill_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "support_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    },
+    {
+      "key": "top_surface_line_width",
+      "max": {
+        "old": null,
+        "new": 10
+      }
+    }
+  ]
+}

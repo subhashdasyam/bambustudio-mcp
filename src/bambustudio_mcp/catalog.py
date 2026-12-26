@@ -147,7 +147,7 @@ class Catalog:
         return scalar(value)
 
     @staticmethod
-    def validate_combination(settings):
+    def validate_combination(settings, changed_keys=()):
         if settings.get("spiral_mode"):
             expected = {"wall_loops": 1, "sparse_infill_density": 0, "top_shell_layers": 0, "enable_support": False}
             bad = [key for key, value in expected.items() if settings.get(key) != value]
@@ -156,3 +156,32 @@ class Catalog:
         for key in ("layer_height", "initial_layer_print_height"):
             if key in settings and settings[key] <= 0:
                 raise ValueError(f"{key} must be greater than zero")
+
+        # Only validate an explicit per-slot edit here. Old saved projects may lack
+        # this newer metadata; reading or editing unrelated settings must not
+        # silently manufacture nozzle hardware or block legacy imports.
+        slot_keys = {"extruder_nozzle_count", "extruder_nozzle_volume_type",
+                     "extruder_nozzle_diameter", "extruder_nozzle_slot"}
+        if slot_keys.intersection(changed_keys):
+            counts = settings.get("extruder_nozzle_count")
+            types = settings.get("extruder_nozzle_volume_type")
+            diameters = settings.get("extruder_nozzle_diameter")
+            slots = settings.get("extruder_nozzle_slot", [])
+            capacity = settings.get("extruder_max_nozzle_count")
+            if not isinstance(counts, list) or not counts or any(type(n) is not int or n < 0 for n in counts):
+                raise ValueError("Invalid per-extruder nozzle counts")
+            total = sum(counts)
+            if not total or not isinstance(types, list) or len(types) != total:
+                raise ValueError("Nozzle volume types must match the total explicit nozzle count")
+            if (not isinstance(diameters, list) or len(diameters) != total
+                    or any(type(d) not in (int, float) or not math.isfinite(d) or d <= 0 for d in diameters)):
+                raise ValueError("Nozzle diameters must match the total explicit nozzle count")
+            if (not isinstance(slots, list) or (slots and len(slots) != total)
+                    or any(type(n) is not int or n < 0 for n in slots)
+                    or len(set(slots)) != len(slots)):
+                raise ValueError("Nozzle slots must be unique nonnegative IDs, or empty for dense ordering")
+            if isinstance(capacity, list) and capacity:
+                if len(capacity) != len(counts):
+                    raise ValueError("Explicit nozzle counts must match the selected machine extruders")
+                if any(type(maximum) is int and count > maximum for count, maximum in zip(counts, capacity)):
+                    raise ValueError("Explicit nozzle count exceeds the selected machine capacity")

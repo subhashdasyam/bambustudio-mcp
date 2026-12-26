@@ -13,39 +13,39 @@ The server runs outside BambuStudio. You do not need to change or compile BambuS
 | Python | 3.11 or later |
 | Package manager | [uv](https://docs.astral.sh/uv/getting-started/installation/) |
 | Client | Claude Code or Codex with MCP support |
-| BambuStudio | Exact runtime version `02.08.04.57` |
+| BambuStudio | Exact runtime version `02.09.02.65` |
 | Download tools | `curl` and `chmod` for the README commands |
 
-The documented runtime uses the Ubuntu 22.04 AppImage. This is the package used for local verification.
+The documented runtime uses the Ubuntu 24.04 AppImage. This is the package used for local verification.
 Windows, macOS, ARM, and other release assets do not have equivalent verification here.
 
 ## Get the official AppImage
 
-1. Open the [official BambuStudio release](https://github.com/bambulab/BambuStudio/releases/tag/v02.08.04.57).
-2. Confirm the tag `v02.08.04.57` and the title **2.8.4 Public Beta**.
+1. Open the [official BambuStudio release](https://github.com/bambulab/BambuStudio/releases/tag/v02.09.02.65).
+2. Confirm the tag `v02.09.02.65` and the title **2.9.2.65 Public Release**.
 3. Expand **Assets**.
-4. Select `BambuStudio_ubu22-v02.08.04.57-20260922164607.AppImage`.
+4. Select `BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage`.
 5. Save the file in this repository's `runtime/` directory.
 
 Select the AppImage asset, not the source ZIP or source tarball.
 The [README quick start](../README.md#-quick-start) gives the equivalent download command.
-The [release assets](https://github.com/bambulab/BambuStudio/releases/expanded_assets/v02.08.04.57) also list a SHA-256 digest.
+The [release assets](https://github.com/bambulab/BambuStudio/releases/expanded_assets/v02.09.02.65) also list a SHA-256 digest.
 
 From the repository root, check the downloaded file:
 
 ```bash
 export BAMBUSTUDIO_MCP_DIR="$(pwd -P)"
-export BAMBUSTUDIO_APPIMAGE="BambuStudio_ubu22-v02.08.04.57-20260922164607.AppImage"
+export BAMBUSTUDIO_APPIMAGE="BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage"
 (
   cd "$BAMBUSTUDIO_MCP_DIR/runtime" &&
   printf '%s  %s\n' \
-    'a98691304ef97cf6ca1b0a419c1031cb42df62d1f2ae784522f5addb35ecd533' \
+    '7a94fed5e851157dd6ec18877a7657dd6d6407284c592736d3144555ed5bc04c' \
     "$BAMBUSTUDIO_APPIMAGE" | sha256sum --check
 )
 ```
 
 The expected result is the asset filename followed by `OK`.
-The digest applies only to that exact Ubuntu 22.04 asset.
+The digest applies only to that exact Ubuntu 24.04 asset.
 
 ## Use an existing download
 
@@ -53,7 +53,7 @@ Set the repository path first. Replace the example path with your repository pat
 
 ```bash
 export BAMBUSTUDIO_MCP_DIR="/absolute/path/to/bambustudio-mcp"
-export BAMBUSTUDIO_APPIMAGE="BambuStudio_ubu22-v02.08.04.57-20260922164607.AppImage"
+export BAMBUSTUDIO_APPIMAGE="BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage"
 mkdir -p "$BAMBUSTUDIO_MCP_DIR/runtime"
 cp "$HOME/Downloads/$BAMBUSTUDIO_APPIMAGE" "$BAMBUSTUDIO_MCP_DIR/runtime/"
 ```
@@ -78,7 +78,7 @@ bambustudio-mcp/
 ├── README.md
 ├── src/
 └── runtime/                       # Git ignores this directory
-    ├── BambuStudio_ubu22-….AppImage
+    ├── BambuStudio_ubuntu24.04-….AppImage
     ├── extraction.log
     └── squashfs-root/
         ├── AppRun                 # Use this launcher
@@ -135,11 +135,37 @@ Ask the client to call `get_environment`, then `list_profiles`.
 
 | Result | Action |
 | --- | --- |
-| `compatible: false` | Check the executable path and exact version `02.08.04.57`. Read the returned runtime error. |
+| `compatible: false` | Check the executable path and exact version `02.09.02.65`. Read the returned runtime error. |
 | A missing library error | Use `squashfs-root/AppRun`. Check the selected AppImage's system requirements. |
 | No profiles | Set the profile path to `squashfs-root/resources/profiles`. Call `list_profiles` again. |
 | A FUSE error | Extract with `--appimage-extract`. Register the extracted `AppRun` path. |
 | A permission error | Apply `chmod +x` to the AppImage before extraction. Check workspace write access. |
 
-Keep this runtime pinned until the server supports another version. Do not replace it with the latest release automatically.
-After a path change, update the saved [client registration](clients.md#update-an-existing-registration).
+Keep this runtime pinned until the server supports another version. Existing 2.8.4 installations can stay on MCP 0.8.1. Bambu Lab [announced](https://github.com/bambulab/BambuStudio/issues/13814) retirement of official 2.8.4 and earlier downloads on December 28, 2026. Do not redistribute old binaries. Do not replace it with the latest release automatically.
+After a path change, update the saved [client registration](clients.md#update-an-existing-registration). Update both `BAMBUSTUDIO_EXECUTABLE` and `BAMBUSTUDIO_PROFILES` together. A profile tree from a different extracted package is refused. Custom directories are permitted and reported as unverified. Keep the original workspace and historic jobs; export a newly completed job to verify the new runtime, not just an old slice.
+
+## Multi-nozzle profile import
+
+An STL imported with the bare H2D 0.4 mm profile returned the native message
+`No valid nozzle found. Please check nozzle count.` on both the old and new runtime.
+This does not mean all H2D projects fail. Confirm the physical nozzle layout and
+save a project in Studio, or apply complete, explicitly confirmed slot values
+to a new MCP project revision before slicing.
+
+For the synthetic two-standard-nozzle H2D configuration tested here only:
+
+```json
+{
+  "extruder_nozzle_count": [1, 1],
+  "extruder_nozzle_volume_type": ["Standard", "Standard"],
+  "extruder_nozzle_diameter": [0.4, 0.4],
+  "extruder_nozzle_slot": [0, 1]
+}
+```
+
+These are example project-scope `apply_settings` changes, not universal defaults.
+Do not substitute them for a different physical layout or apply them automatically.
+The native H2D and P2S slices produced archives; the native G-code processor also
+logged Invalid T diagnostics for vendor tool-change/unload commands. Treat these
+as limitations requiring review in Studio and firmware-specific verification,
+not proof that the physical print is ready. No vendor G-code is rewritten.

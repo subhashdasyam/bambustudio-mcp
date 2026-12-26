@@ -143,7 +143,10 @@ def test_geometry_response_keeps_large_probe_arrays_on_disk(service, opened, mon
     # Include both MCP representations: a Python-only geometry test missed this transport failure.
     wire = CallToolResult(content=[TextContent(type="text", text=json.dumps(report, indent=2))], structuredContent=report)
     assert len(wire.model_dump_json(by_alias=True).encode()) < 100_000
-    job = await_job(service, service.start_slice(opened["project_id"], opened["revision"]))
+    # A 53,000-region report is intentionally large. On slower CI/storage,
+    # the detached worker can exceed the usual 15-second test polling window.
+    # Keep the production timeout and every persistence/size assertion unchanged.
+    job = await_job(service, service.start_slice(opened["project_id"], opened["revision"]), timeout=90)
     assert job["status"] == "succeeded"
     snapshot = json.loads((service.workspace / "jobs" / job["job_id"] / "geometry.json").read_text())
     assert len(snapshot["issues"][0]["clearance_regions"]) == 53000

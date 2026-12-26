@@ -15,6 +15,10 @@ Give Claude Code or Codex the tools to inspect a part, change its print configur
 **STL or 3MF in. Configured 3MF out.**
 Latest release: [**BambuStudio MCP 0.8.1**](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.8.1) · [Release notes](docs/release-0.8.1.md)
 
+### Compatibility update (0.9.0)
+
+This branch targets Bambu Studio 2.9.2.65 with a regenerated configuration catalog and exact-version guard. See [compatibility notes](docs/release-0.9.0.md).
+
 ### What’s new in 0.8.1
 
 Bug fixes. [Release notes](docs/release-0.8.1.md)
@@ -58,7 +62,7 @@ The source project stays unchanged.
 | Refine the finish | Layer heights, seam paint, support paint, and process options |
 | Compare the cost | The unchanged baseline plus up to seven alternatives, with time and filament estimates |
 | Keep useful experiments | Project revisions, history restore, and export to a new file |
-| Search the controls | A versioned catalog of 603 source-derived FFF options, with types, units, ranges, and scope rules |
+| Search the controls | A versioned catalog of 653 source-derived FFF options, with types, units, ranges, and scope rules |
 | Understand a slice warning | Native messages, versioned explanations, scoped settings and related geometry candidates |
 
 **Strength and surface quality need physical checks.** Geometry and slice estimates do not prove either result.
@@ -99,17 +103,21 @@ mkdir -p "$BAMBUSTUDIO_MCP_DIR/runtime"
 
 ### 2. Get BambuStudio from GitHub Releases
 
-The supported runtime is **BambuStudio `02.08.04.57` (2.8.4 Public Beta)**.
-The commands use the Ubuntu 22.04 AppImage from the [official release](https://github.com/bambulab/BambuStudio/releases/tag/v02.08.04.57).
-Other Studio versions fail the server's version check.
+The supported runtime is **BambuStudio `02.09.02.65` (2.9.2.65 Public Release)**.
+The commands use the Ubuntu 24.04 AppImage from the [official release](https://github.com/bambulab/BambuStudio/releases/tag/v02.09.02.65).
+Other Studio versions fail the exact version check. Existing 2.8.4 installations should use MCP [0.8.1](https://github.com/subhashdasyam/bambustudio-mcp/releases/tag/0.8.1); see the [upstream download-retirement notice](https://github.com/bambulab/BambuStudio/issues/13814).
 
 Download the AppImage:
 
 ```bash
-export BAMBUSTUDIO_APPIMAGE="BambuStudio_ubu22-v02.08.04.57-20260922164607.AppImage"
+export BAMBUSTUDIO_APPIMAGE="BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage"
 curl --fail --location \
-  "https://github.com/bambulab/BambuStudio/releases/download/v02.08.04.57/$BAMBUSTUDIO_APPIMAGE" \
+  "https://github.com/bambulab/BambuStudio/releases/download/v02.09.02.65/$BAMBUSTUDIO_APPIMAGE" \
   --output "$BAMBUSTUDIO_MCP_DIR/runtime/$BAMBUSTUDIO_APPIMAGE"
+(
+  cd "$BAMBUSTUDIO_MCP_DIR/runtime" &&
+  printf '%s  %s\n' '7a94fed5e851157dd6ec18877a7657dd6d6407284c592736d3144555ed5bc04c' "$BAMBUSTUDIO_APPIMAGE" | sha256sum --check
+)
 ```
 
 Extract the AppImage into `runtime/squashfs-root`:
@@ -186,7 +194,7 @@ Start a new client session. Ask the assistant:
 
 > Call the BambuStudio `get_environment` tool. Show the runtime version, compatibility result, and profiles path.
 
-The expected version is `02.08.04.57`. The compatibility result must be `true`.
+The expected version is `02.09.02.65`. The compatibility result must be `true`.
 Ask for `list_profiles` to check access to the bundled profiles.
 The client starts the server automatically. You do not need a separate server terminal.
 

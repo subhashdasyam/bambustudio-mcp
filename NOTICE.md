@@ -1,6 +1,6 @@
 # Third-party notices
 
-The configuration catalog derives from BambuStudio configuration definitions at source revision `79df7ae30`.
+The configuration catalog derives from BambuStudio configuration definitions at source revision `7aff212e8ab491fb29065973e65de5e5fe0918b8`.
 
 Upstream project: https://github.com/bambulab/BambuStudio
 
@@ -10,7 +10,7 @@ The painting representation follows the serialization in `FacetsAnnotation` and 
 
 The MCP Python SDK, NumPy, Trimesh, Rtree, and defusedxml retain their respective licenses. The locked dependency set records their exact versions.
 
-The preset test fixtures are original BambuStudio process and filament resources from the same pinned source revision.
+The preset test fixtures are original BambuStudio process and filament resources from the previous pinned source revision `79df7ae30` for backward-format regression checks.
 Their paths, source URLs and checksums are recorded in `tests/fixtures/preset_profiles/manifest.json` under the upstream AGPL license.
 The reusable-preset capability was independently implemented after reviewing the behavior described in
 https://github.com/unf0rg0tt3n/bambustudio-mcp/commit/27177d75923ce59d4b13c5222b0ad1f253e034cd.

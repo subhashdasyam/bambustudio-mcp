@@ -78,7 +78,7 @@ def test_diagnosis_reads_scoped_evidence_without_editing_and_keeps_unknowns(serv
     path = service._directory(pid) / f"{revision}.3mf"
     original = path.read_bytes()
     result = service.diagnose_warning(pid, revision, FLOATING, target={"object_id": "2", "plate_index": 1},
-                                      studio_version="02.08.04.57")
+                                      studio_version="02.09.02.65")
     assert result["reported_warning"]["rule_ids"] == ["floating_regions"]
     assert result["reproduction"] == "not_run"
     assert result["settings_evidence"]["project"]["enable_support"]["value"] is False
@@ -98,7 +98,7 @@ def make_job(service, opened, message=FLOATING, plate=1, status="succeeded"):
     directory.mkdir(parents=True, exist_ok=True)
     atomic_json(directory / "state.json", {"job_id": job_id, "project_id": opened["project_id"],
                                             "revision": opened["revision"], "status": status})
-    atomic_json(directory / "request.json", {"environment": {"version": "02.08.04.57"}})
+    atomic_json(directory / "request.json", {"environment": {"version": "02.09.02.65"}})
     atomic_json(directory / "result.json", {"return_code": 0, "sliced_plates": [{"id": plate, "warning_message": message}]})
     return job_id, directory
 
@@ -108,7 +108,7 @@ def test_reproduction_requires_exact_revision_and_matching_plate(service, opened
     job_id, directory = make_job(service, opened)
     report = service.diagnose_warning(pid, revision, FLOATING, job_id, {"plate_index": 1})
     assert report["reproduction"] == "warning_class_observed"
-    assert report["job"]["studio_version"] == "02.08.04.57"
+    assert report["job"]["studio_version"] == "02.09.02.65"
     assert (directory / "diagnostics.json").is_file()
     # A different plate's message is not confirmation on this one.
     atomic_json(directory / "result.json", {"return_code": 0, "sliced_plates": [{"id": 2, "warning_message": FLOATING}]})
@@ -160,3 +160,19 @@ def test_diagnostics_summary_is_bounded_and_full_messages_stay_on_disk(service, 
     assert len(result["native_diagnostics"]["messages"]) == 5
     full = json.loads((directory / "diagnostics.json").read_text())
     assert len(full["messages"]) == 50 and len(full["messages"][0]["message"]) > 4000
+
+
+def test_native_nozzle_failure_preserves_exact_cause(tmp_path):
+    atomic_json(tmp_path / "result.json", {
+        "return_code": -100, "plate_index": 1, "error_string": "Failed slicing the model.",
+    })
+    (tmp_path / "studio.log").write_text(
+        "[2026-12-26 15:20:11] [error] [BambuStudio.cpp:8477 run] found slicing or export error for partplate 1\n"
+        "No valid nozzle found. Please check nozzle count.\n"
+        "run found error, return -100, exit...\n"
+    )
+    report = collect_native(tmp_path)
+    cause = next(message for message in report["messages"] if "no_valid_nozzle" in message["rule_ids"])
+    assert cause["plate_index"] == 1
+    assert "No valid nozzle found" in cause["message"]
+    assert classify("Unexpected error 123") == []

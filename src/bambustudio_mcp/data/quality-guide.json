@@ -9,8 +9,10 @@
       "Read current catalog types and scopes before each edit.",
       "Other slicers' documentation explains mechanisms. It does not establish feature parity with this Studio version.",
       "No source supplies a universal speed, temperature, fan percentage, K value or dimensional offset.",
-      "External experiments do not validate this user's printer, spool or geometry."
-    ]
+      "External experiments do not validate this user's printer, spool or geometry.",
+      "Historical source-linked quality guidance remains tied to its cited source revision. The 2.9.2.65 catalog validates current keys; physical quality and all combinations remain unverified."
+    ],
+    "runtime_catalog_version": "02.09.02.65"
   },
   "prerequisites": [
     {

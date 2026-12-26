@@ -376,7 +376,7 @@ class Service:
             "group_count": len(differences) if isinstance(differences, list) else None,
             "nonempty_group_count": sum(bool(value) for value in differences) if isinstance(differences, list) else None,
             "interpretation": "GUI preset loading uses this metadata. Empty or missing entries alone do not prove a reload error. If GUI values disagree, save and reopen the GUI file and compare the relevant settings.",
-            "source": f'https://github.com/bambulab/BambuStudio/blob/{guide["source_revision"]}/src/libslic3r/PresetBundle.cpp#L3760-L3999'}
+            "source": f'https://github.com/bambulab/BambuStudio/blob/{guide["source_revision"]}/src/libslic3r/PresetBundle.cpp#L5690-L5707'}
         geometry, unresolved = self._geometry_status(directory, revision)
         categories = {category for key in rule_ids for category in guide["rules"][key]["categories"]}
         related = [issue for issue in (geometry or {}).get("issues", []) if issue["category"] in categories]
