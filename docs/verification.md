@@ -22,7 +22,7 @@ These results establish representative integration behavior. They do not establi
 
 ## Coverage is not complete
 
-The catalog contains 603 source-derived FFF options from source revision `79df7ae30`.
+The 0.9.0 catalog contains 653 source-derived FFF options from source revision `7aff212e8ab491fb29065973e65de5e5fe0918b8`. Historical evidence below is retained with its original runtime attribution.
 Read-only fields and printer communication fields have explicit restrictions.
 The catalog records metadata provenance separately from runtime evidence.
 
@@ -194,7 +194,7 @@ See the [physical result procedure](usage.md#check-the-physical-result).
 
 ## Version 0.7.0 seam controls
 
-The seam-specific live test uses the supported BambuStudio `02.08.04.57` CLI and a synthetic 20 × 20 × 5 mm box. With `seam_position: back`, it expects 25 closed outer-wall joins in the rear box and zero in the protected front. It then paints the front as a negative control and checks that the new slice flags the 25 front joins even though the process still specifies `back`. Tests also verify wrong-revision and wrong-plate rejection and that incomplete toolpath evidence cannot pass.
+The original seam-specific live test used BambuStudio `02.08.04.57` CLI and a synthetic 20 × 20 × 5 mm box. With `seam_position: back`, it expects 25 closed outer-wall joins in the rear box and zero in the protected front. It then paints the front as a negative control and checks that the new slice flags the 25 front joins even though the process still specifies `back`. Tests also verify wrong-revision and wrong-plate rejection and that incomplete toolpath evidence cannot pass.
 
 The package, lockfile, and MCP initialization report 0.7.0. MCP discovery includes 31 tools. No printer is used.
 
@@ -211,3 +211,45 @@ Version 0.8.1 fixes three bugs and adds regression tests in `tests/test_project.
 - `test_export_rejects_comparison_job_without_leaving_a_file` and `test_failed_sliced_export_leaves_no_file_and_allows_retry` check that a rejected export leaves no file and a retry to the same path works.
 
 Each new test fails on 0.8.0 and passes on 0.8.1. No full default run with all dependencies installed is recorded for 0.8.1 yet. Run `uv run pytest` and record the count before you publish the release.
+
+## Version 0.9.0 compatibility checks
+
+The Ubuntu 24.04 binary from the official `v02.09.02.65` release was checked against
+the 2.8.4 baseline using the same synthetic/bundled fixture. The source revision,
+binary and AppImage checksums, inventory comparison, and exact-run results appear in
+[studio-2.9.2.65-compatibility.json](../evidence/studio-2.9.2.65-compatibility.json).
+The [schema delta](../evidence/studio-2.9.2.65-schema-delta.json) covers all previous
+603 definitions plus the 50 newly discovered definitions. Existing option types and
+decoded static defaults agree; 19 existing definitions have changed validation
+metadata. One representative new-runtime archive preserves all 621 compared
+catalog values without normalization; the old baseline preserves 574 with one
+normalization. These counts refer to keys actually present in the tested project,
+not exhaustive coverage of every option combination.
+
+The original four native checks passed on both runtimes, including native warnings,
+spatial round-trip and direct CLI comparison, positive/negative seam verification,
+and native layer-pause ordering. The candidate adds a real stdio MCP initialization,
+quality edit, slice and byte-identical export workflow; additional A1, P2S and
+explicit H2D profile examples; a legacy 3MF read/change/re-slice; and an upgrade
+test using a copied old workspace that preserves historic slice bytes, rejects
+mixed bundled paths, and verifies the fresh job's new runtime identity.
+
+The bare H2D profile's native nozzle-count failure reproduces on both runtimes.
+A confirmed synthetic two-standard-nozzle layout resolves it on the new runtime.
+See [installation](installation.md#multi-nozzle-profile-import) for the narrow
+example and native T-command diagnostic limitations. No physical printer, GUI
+rendering, other OS, or every machine/filament combination has been verified.
+The compiled metadata exporter remains separate from these source and native CLI
+checks. Do not call the catalog complete.
+
+The full candidate regression run (with real Studio and the legacy 3MF fixture)
+reported **214 tests passed, two skipped**, with no failures. The separately
+tested profile-origin and old-workspace patch reported **20 passes**, including
+the two additional unique tests. The skips are both undistributed design files;
+the earlier 15-second timeout on the 53,000-region test was also reproduced on
+the old code and resolved by a test-only polling allowance. Neither production
+timeouts nor the data/transport assertions were weakened.
+
+An installed wheel smoke run then passed **44 tests**, including the real stdio
+quality slice/export and old-workspace upgrade on the packaged 0.9.0 code.
+The Glama maintainers-only manifest remains valid; the MCP handshake advertises 0.9.0.

@@ -20,7 +20,7 @@ Pass the message and the GUI's reported version:
   "revision": "<saved revision>",
   "warning_text": "It seems object bracket has floating regions. Please re-orient the object or enable support generation.",
   "target": {"object_id": "<object id>", "plate_index": 1},
-  "studio_version": "02.08.04.57"
+  "studio_version": "02.09.02.65"
 }
 ```
 

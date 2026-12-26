@@ -64,6 +64,12 @@ def collect_native(directory):
                     match = re.search(r"got (?:warnings|error when validate): (.*)", line)
                     if match:
                         pending, plate = match[1] + "\n", None
+                    else:
+                        # Native export failure has a generic result.json error but
+                        # writes the exact cause on following unprefixed log lines.
+                        failed = re.search(r"found slicing or export error for partplate (\d+)", line)
+                        if failed:
+                            pending, plate = "", int(failed[1])
             if pending is not None:
                 add(pending, "studio.log", plate)
     return {"status": "observed" if records else "not_observed", "messages": list(records.values()),

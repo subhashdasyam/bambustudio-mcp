@@ -256,7 +256,7 @@ class Project:
                         self.dirty_config = True
             diff.append({"key": key, "before": effective.get(key), "requested": value, "scope": scope})
         merged = {k: v["value"] for k, v in self.get_settings(catalog, scope, target).items()}
-        catalog.validate_combination(merged)
+        catalog.validate_combination(merged, changes if scope == "project" else ())
         return diff
 
     def rotate(self, instance, degrees):

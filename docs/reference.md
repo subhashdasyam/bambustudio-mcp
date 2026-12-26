@@ -158,7 +158,7 @@ Use the serialized enum value from `list_options`.
 | `filament` | `filament_index`, starting at 0 |
 
 Only Studio's persisted plate fields accept plate overrides.
-The server rejects unsupported scopes and protected fields. The catalog does not imply unrestricted write access to all 603 options.
+The server rejects unsupported scopes and protected fields. The catalog does not imply unrestricted write access to all 653 options.
 
 For `start_slice`, `plate_index: 0` selects all plates. Positive indexes start at 1.
 This selection differs from the target required for a plate override.

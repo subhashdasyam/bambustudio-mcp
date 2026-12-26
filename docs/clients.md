@@ -56,7 +56,7 @@ See the [official Codex MCP documentation](https://learn.chatgpt.com/docs/extend
 1. Start a new client session.
 2. Use `/mcp` to inspect the server.
 3. Ask the assistant to call `get_environment`.
-4. Confirm version `02.08.04.57` and `compatible: true`.
+4. Confirm version `02.09.02.65`, `compatible: true`, and `profile_origin: matching_bundled` when using the official extracted package. A custom profile directory is reported as `custom_unverified`; verify its provenance.
 5. Ask the assistant to call `list_profiles`.
 
 The profile query must return profiles from the extracted runtime.

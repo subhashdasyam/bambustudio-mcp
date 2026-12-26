@@ -1,0 +1,156 @@
+{
+  "date": "2026-12-26",
+  "test_host": "Debian 13 Linux x86-64",
+  "mcp_version": "0.9.0",
+  "sdk_version": "1.23.3",
+  "baseline": {
+    "studio_version": "02.08.04.57",
+    "mcp_version": "0.8.1",
+    "repository_revision": "3b56fee0556aceff1ad15c33944f1dbc52bd7645",
+    "asset": "BambuStudio_ubu24-v02.08.04.57-20260922164607.AppImage",
+    "asset_sha256": "4870e355fa5e98e3a47bcd196b7ae16c2e9c15896a81ceaabe09ddbefa80d2f0",
+    "binary_sha256": "5a4564487d457c07e2becc56de805559efbc81cc002541a2994c7aeeefd5f871",
+    "four_native_tests": {
+      "tests": 4,
+      "passed": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 108.468,
+      "skipped_reasons": []
+    }
+  },
+  "candidate": {
+    "studio_version": "02.09.02.65",
+    "source_revision": "7aff212e8ab491fb29065973e65de5e5fe0918b8",
+    "asset": "BambuStudio_ubuntu24.04-v02.09.02.65-20261208142859.AppImage",
+    "asset_sha256": "7a94fed5e851157dd6ec18877a7657dd6d6407284c592736d3144555ed5bc04c",
+    "binary_sha256": "d9d073091031c82201561d8a1cae0d834817239fc31f2cf36131b12e2495d02f",
+    "native_defaults_sha256": "33af0053f00928121baa7278abb6df0cceef28cd98d4913c6e08bd3bf235c923",
+    "catalog_count": 653,
+    "native_defaults": 613,
+    "source_constant_defaults": 39,
+    "no_static_default": [
+      "extruder"
+    ],
+    "missing_or_unresolved_metadata": 0,
+    "complete_catalog_claim": false,
+    "profiles_old": 3131,
+    "profiles_new": 3495,
+    "profiles_added": 365,
+    "profiles_removed": [
+      "Bambu PLA Glow @BBL X2D 0.2 nozzle"
+    ]
+  },
+  "fixture": {
+    "name": "Bambu_Cube.stl from the official new runtime, same file used with old runtime",
+    "sha256": "7e006bc455d455d47de505e5255cb5c98e14b3b191af89439cad0b1cee86b9f5"
+  },
+  "full_regression_run": {
+    "tests": 216,
+    "passed": 214,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "seconds": 400.291,
+    "skipped_reasons": [
+      "Local stand archive is not distributed with the package",
+      "Local real-world regression STL is not distributed with the package"
+    ]
+  },
+  "separate_profile_origin_and_existing_workspace_run": {
+    "tests": 20,
+    "passed": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 7.355,
+    "skipped_reasons": []
+  },
+  "test_accounting": "The full run precedes the independent profile-origin patch; the separate run retests all runtime tests and adds two unique tests. Not one combined pytest invocation.",
+  "native_control_results": {
+    "old_and_new_warning_diagnosis": "pass",
+    "old_and_new_roundtrip_and_direct_cli": "pass",
+    "old_and_new_rear_join_count": 25,
+    "old_and_new_front_negative_hits": 25,
+    "old_and_new_native_pause_count": 1,
+    "pause_before_closing_layer_model_extrusion": true,
+    "new_stdio_mcp_tool_count": 32,
+    "new_stdio_quality_edit_and_export": "pass",
+    "new_A1": "native slice succeeded",
+    "new_P2S": "native slice succeeded; native T-command diagnostics observed",
+    "H2D_raw_old_and_new": "native nozzle-count failure reproduced",
+    "H2D_confirmed_two_standard_nozzle_layout": "new native slice succeeded; native T-command diagnostics observed",
+    "legacy_3mf_reopen_reslice": "pass",
+    "old_workspace_history_fresh_new_job_mixed_profiles": "pass"
+  },
+  "same_model_comparison": {
+    "baseline_02.08.04.57": [
+      {
+        "wall_loops": 2,
+        "estimated_seconds": 1697.674,
+        "estimated_filament_g": 10.932897,
+        "catalog_values_preserved": 574,
+        "normalized": [
+          "filament_prime_volume"
+        ],
+        "absent": []
+      },
+      {
+        "wall_loops": 4,
+        "estimated_seconds": 2471.211,
+        "estimated_filament_g": 16.271301,
+        "catalog_values_preserved": 574,
+        "normalized": [
+          "filament_prime_volume"
+        ],
+        "absent": []
+      }
+    ],
+    "candidate_02.09.02.65": [
+      {
+        "wall_loops": 2,
+        "estimated_seconds": 1700.957,
+        "estimated_filament_g": 10.931339,
+        "catalog_values_preserved": 621,
+        "normalized": [],
+        "absent": []
+      },
+      {
+        "wall_loops": 4,
+        "estimated_seconds": 2487.958,
+        "estimated_filament_g": 16.271362,
+        "catalog_values_preserved": 621,
+        "normalized": [],
+        "absent": []
+      }
+    ]
+  },
+  "other_asset": {
+    "ubuntu_22_asset_sha256_verified": true,
+    "startup_on_this_host": "blocked: libtiff.so.5 missing; no claim for that platform"
+  },
+  "prior_large_geometry_test": {
+    "old_and_first_candidate_run": "15-second test polling timeout; actual detached worker reached succeeded",
+    "change": "90-second test-only wait for 53,000-region fixture; unchanged assertions and product timeout",
+    "final": "passed"
+  },
+  "limitations": [
+    "The two local design regression files are not distributed; their tests remain skipped.",
+    "Native slicer success does not establish physical fit, finish, strength or firmware compatibility.",
+    "No physical printer or GUI was actuated. No Windows, macOS or ARM runtime or every printer profile claimed.",
+    "No full source C++ exporter compilation or exhaustive option combinations were verified.",
+    "P2S and H2D vendor tool-change/unload commands emitted native Invalid T diagnostics; do not treat these as physical print readiness. No vendor G-code rewritten."
+  ],
+  "final_installed_wheel_checks": {
+    "passed": 44,
+    "failures": 0,
+    "skipped": 0,
+    "seconds": 58.7,
+    "package": "bambustudio_mcp-0.9.0-py3-none-any.whl",
+    "catalog_count": 653,
+    "verified_roundtrip_keys": 621,
+    "includes": "runtime, warning diagnosis, quality trials, stdio MCP fresh slice/export and real old-workspace migration"
+  },
+  "glama_schema": "Existing maintainers-only configuration matches the official schema; package version advertised via MCP handshake."
+}

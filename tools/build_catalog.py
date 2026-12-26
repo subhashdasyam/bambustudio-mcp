@@ -84,9 +84,24 @@ def generate(source, defaults, evidence=None):
             vals = re.findall(r'def->' + field + r'\s*=\s*([^;]+);', block)
             if vals:
                 try:
-                    option[field] = numeric(vals[-1].replace("max_temp", "360"))
+                    expr = vals[-1]
+                    # Resolve named integer limits from the exact upstream source.
+                    for constant in ("min_print_temp", "max_temp"):
+                        declaration = re.search(r"\bconst int\s+" + constant + r"\s*=\s*(\d+)\s*;", text)
+                        if declaration:
+                            expr = re.sub(r"\b" + constant + r"\b", declaration[1], expr)
+                    option[field] = numeric(expr)
                 except (ValueError, SyntaxError):
                     unresolved.append(f"{key}.{field}: {vals[-1]}")
+        # Float limits moved to max_literal in Studio 2.9. For percent-capable
+        # types these are distinct constraints; do not conflate them.
+        if kind in {"Float", "Floats", "Int", "Ints"} and "max" not in option:
+            literal = re.findall(r"def->max_literal\s*=\s*([^;]+);", block)
+            if literal:
+                try:
+                    option["max"] = numeric(literal[-1])
+                except (ValueError, SyntaxError):
+                    unresolved.append(f"{key}.max_literal: {literal[-1]}")
         option["enum_values"] = [s for expr in re.findall(r'def->enum_values.(?:push_back|emplace_back)\(([^;]+)\);', block) for s in strings(expr)]
         enum_class = re.search(r'enum_keys_map\s*=\s*&ConfigOptionEnum<(\w+)>', block)
         if enum_class and not option["enum_values"]:

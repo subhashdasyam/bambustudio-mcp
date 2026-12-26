@@ -112,3 +112,77 @@ def test_filament_template_inheritance(profiles):
     assert result["nozzle_temperature"] == ["250"]
     assert result["fan_max_speed"] == ["40"]
     assert result["filament_flow_ratio"] == ["0.95"]
+
+
+def test_new_catalog_runtime_contract(fake_runtime):
+    from bambustudio_mcp.catalog import Catalog
+    catalog = Catalog()
+    assert catalog.data["studio_version"] == "02.09.02.65"
+    assert catalog.data["source_revision"] == "7aff212e8ab491fb29065973e65de5e5fe0918b8"
+    assert fake_runtime.environment()["compatible"]
+    catalog.validate("curr_bed_type", "3D Effect Plate")
+    with pytest.raises(ValueError, match="exceeds"):
+        catalog.validate("line_width", 11)
+    with pytest.raises(ValueError, match="below"):
+        catalog.validate("nozzle_temperature", [164])
+    fake_runtime.executable.write_text("#!/bin/sh\necho BambuStudio-02.08.04.57:\n")
+    assert fake_runtime.environment()["compatible"] is False
+    with pytest.raises(ValueError, match="not compatible"):
+        fake_runtime.require()
+
+
+def test_new_catalog_default_inventory_is_decodable_and_validatable():
+    from bambustudio_mcp.catalog import Catalog
+    catalog = Catalog()
+    assert len(catalog.options) == 653
+    assert catalog.data["coverage"]["missing_defaults"] == []
+    assert catalog.data["coverage"]["unresolved_metadata"] == []
+    for key, definition in catalog.options.items():
+        if "default" not in definition:
+            assert key == "extruder"
+            continue
+        decoded = catalog.decode(key, definition["default"])
+        if "project" in definition["scopes"] and not definition.get("readonly"):
+            catalog.validate(key, decoded)
+
+
+def test_explicit_nozzle_layout_validation():
+    from bambustudio_mcp.catalog import Catalog
+    catalog = Catalog()
+    layout = {"extruder_nozzle_count": [1, 1],
+              "extruder_nozzle_volume_type": ["Standard", "Standard"],
+              "extruder_nozzle_diameter": [.4, .4],
+              "extruder_nozzle_slot": [0, 1],
+              "extruder_max_nozzle_count": [1, 1]}
+    catalog.validate_combination(layout, layout)
+    for key, bad in [("extruder_nozzle_count", [0, 0]),
+                     ("extruder_nozzle_volume_type", ["Standard"]),
+                     ("extruder_nozzle_diameter", [.4]),
+                     ("extruder_nozzle_slot", [0, 0])]:
+        with pytest.raises(ValueError, match="[Nn]ozzle"):
+            catalog.validate_combination(dict(layout, **{key: bad}), [key])
+    # Reading or editing a legacy project does not imply a nozzle declaration.
+    catalog.validate_combination({"extruder_nozzle_count": [1, 1]}, ["wall_loops"])
+
+def test_runtime_upgrade_detects_mixed_bundled_profiles_and_preserves_custom(tmp_path):
+    def packaged(name):
+        root = tmp_path / name
+        profiles = root / "resources/profiles"
+        profiles.mkdir(parents=True)
+        launcher = root / "AppRun"
+        launcher.write_text("#!/bin/sh\necho BambuStudio-02.09.02.65:\n")
+        launcher.chmod(0o755)
+        return launcher, profiles
+    launcher, new_profiles = packaged("new")
+    _, old_profiles = packaged("old")
+    correct = Runtime(str(launcher), str(new_profiles)).environment()
+    assert correct["compatible"] and correct["profile_origin"] == "matching_bundled"
+    mixed = Runtime(str(launcher), str(old_profiles))
+    assert mixed.environment()["profile_origin"] == "different_bundled"
+    assert not mixed.environment()["compatible"]
+    with pytest.raises(ValueError, match="different extracted Studio package"):
+        mixed.require()
+    custom = tmp_path / "intentional-profiles"
+    custom.mkdir()
+    report = Runtime(str(launcher), str(custom)).environment()
+    assert report["compatible"] and report["profile_origin"] == "custom_unverified"

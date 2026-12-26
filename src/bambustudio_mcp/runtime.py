@@ -24,10 +24,30 @@ class Runtime:
         self.profiles = Path(root).expanduser().resolve() if root else None
         self.catalog = Catalog()
 
+    def profile_origin(self):
+        """Distinguish the matching packaged tree from stale or custom profiles."""
+        if not self.profiles or not self.profiles.is_dir():
+            return "missing"
+        packaged_runtime = False
+        for root in ([self.executable.parent, self.executable.parent.parent] if self.executable else []):
+            bundled = root / "resources/profiles"
+            if bundled.is_dir():
+                packaged_runtime = True
+                if self.profiles == bundled.resolve():
+                    return "matching_bundled"
+        # An extracted AppImage has AppRun two levels above resources/profiles.
+        # Do not run a second, unrelated executable just to inspect profiles.
+        if (packaged_runtime and self.profiles.name == "profiles" and self.profiles.parent.name == "resources"
+                and (self.profiles.parent.parent / "AppRun").is_file()):
+            return "different_bundled"
+        return "custom_unverified"
+
     def environment(self):
+        profile_origin = self.profile_origin()
         report = {"executable": str(self.executable) if self.executable else None,
                   "supported_version": self.catalog.data["studio_version"], "compatible": False,
                   "profiles": str(self.profiles) if self.profiles else None,
+                  "profile_origin": profile_origin,
                   "coverage": {k: v for k, v in self.catalog.data["coverage"].items()
                                if k not in {"matrix", "runtime_roundtrip_verified"}}, "transport": "stdio", "platform": "linux"}
         if not self.executable or not self.executable.is_file():
@@ -42,6 +62,8 @@ class Runtime:
             report.update(version=version, compatible=version == report["supported_version"] and result.returncode == 0)
             if not report["compatible"]:
                 report["error"] = (result.stderr or result.stdout)[-2000:]
+            elif profile_origin == "different_bundled":
+                report.update(compatible=False, error="BAMBUSTUDIO_PROFILES points to a different extracted Studio package. Update both runtime paths together; custom profile directories remain supported.")
             binary = self.executable.parent / "bin/bambu-studio" if self.executable.name == "AppRun" else self.executable
             if binary.is_file():
                 with binary.open("rb") as stream:
