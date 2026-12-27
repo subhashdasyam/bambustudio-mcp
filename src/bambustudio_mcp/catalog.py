@@ -160,8 +160,9 @@ class Catalog:
         # Only validate an explicit per-slot edit here. Old saved projects may lack
         # this newer metadata; reading or editing unrelated settings must not
         # silently manufacture nozzle hardware or block legacy imports.
+        capacity_key = "extruder_max_nozzle_count"
         slot_keys = {"extruder_nozzle_count", "extruder_nozzle_volume_type",
-                     "extruder_nozzle_diameter", "extruder_nozzle_slot"}
+                     "extruder_nozzle_diameter", "extruder_nozzle_slot", capacity_key}
         if slot_keys.intersection(changed_keys):
             counts = settings.get("extruder_nozzle_count")
             types = settings.get("extruder_nozzle_volume_type")
@@ -180,8 +181,29 @@ class Catalog:
                     or any(type(n) is not int or n < 0 for n in slots)
                     or len(set(slots)) != len(slots)):
                 raise ValueError("Nozzle slots must be unique nonnegative IDs, or empty for dense ordering")
-            if isinstance(capacity, list) and capacity:
-                if len(capacity) != len(counts):
+            # A newly declared capacity must be complete; preserve absent/nullable
+            # inherited metadata as unknown rather than inventing physical hardware.
+            if capacity_key in changed_keys and (
+                not isinstance(capacity, list) or not capacity
+                or any(type(maximum) is not int or maximum <= 0 for maximum in capacity)
+            ):
+                raise ValueError("Explicit nozzle capacity requires positive integers for each extruder")
+            if capacity not in (None, []):
+                if not isinstance(capacity, list) or len(capacity) != len(counts):
                     raise ValueError("Explicit nozzle counts must match the selected machine extruders")
-                if any(type(maximum) is int and count > maximum for count, maximum in zip(counts, capacity)):
+                if any(maximum is not None and (type(maximum) is not int or maximum <= 0)
+                       for maximum in capacity):
+                    raise ValueError("Invalid nozzle capacity")
+                if any(maximum is not None and count > maximum for count, maximum in zip(counts, capacity)):
                     raise ValueError("Explicit nozzle count exceeds the selected machine capacity")
+                # Studio numbers slots across the full physical layout, not just
+                # the installed nozzles. In explicit arrays, each extruder's
+                # installed slots belong to its segment of that layout; gaps are valid.
+                if slots and all(maximum is not None for maximum in capacity):
+                    slot_offset = installed_offset = 0
+                    for count, maximum in zip(counts, capacity):
+                        group = slots[installed_offset:installed_offset + count]
+                        if any(not slot_offset <= slot < slot_offset + maximum for slot in group):
+                            raise ValueError("Nozzle slot ID is outside its configured extruder capacity")
+                        slot_offset += maximum
+                        installed_offset += count

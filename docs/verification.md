@@ -253,3 +253,39 @@ timeouts nor the data/transport assertions were weakened.
 An installed wheel smoke run then passed **44 tests**, including the real stdio
 quality slice/export and old-workspace upgrade on the packaged 0.9.0 code.
 The Glama maintainers-only manifest remains valid; the MCP handshake advertises 0.9.0.
+
+
+### Nozzle capacity follow-up (27 December 2026)
+
+The exact new Studio AppImage was checked again against the same bundled cube.
+On merged commit `bead3b2`, H2D capacity `[1,1]` with slot IDs `[0,9]` was
+accepted by MCP and Studio produced a successful slice while retaining those
+values in the exported archive. A capacity-only edit from `[1,1]` to `[1,0]`
+with installed counts `[1,1]` and slots `[0,1]` also reached Studio and
+produced a successful slice. This is a saved-layout consistency gap, not a
+demonstrated physical printer failure. A successful slice alone is not proof
+that the physical layout is valid.
+
+Studio's pinned [PrintConfig.cpp](https://github.com/bambulab/BambuStudio/blob/v02.09.02.65/src/libslic3r/PrintConfig.cpp)
+and [PresetBundle.cpp](https://github.com/bambulab/BambuStudio/blob/v02.09.02.65/src/libslic3r/PresetBundle.cpp)
+define slots in global physical order, with gaps for missing nozzles. The bundled
+H2D and H2C 0.4 mm profiles have capacities `[1,1]` and `[1,6]` respectively.
+The validator checks any explicitly edited capacity against the installed counts,
+requires a complete positive-integer capacity declaration, and bounds nonempty
+slot lists within their configured extruder segments when capacity is known.
+An empty slot array retains Studio's dense fallback; incomplete inherited
+capacity is not a physical bound, and unrelated edits do not synthesize metadata.
+
+The new tests reject capacity-only conflicts, missing or malformed capacity
+declarations, and invalid slot IDs without creating a project revision.
+A native H2C slice with sparse slots `[0,3]` and capacity `[1,6]` passes; the
+A1, P2S and H2D profile slice controls also pass. All layouts are synthetic,
+configuration-level checks. This does not verify actual installed nozzles,
+firmware behavior or a physical print.
+
+The follow-up installed-wheel regression run used the checksum-verified
+Ubuntu 24.04 AppImage and bundled cube, and reported **224 passed, four
+skipped**, with no failures (223.63 seconds). The skips were two undistributed
+external design fixtures and the optional prior-version archive and workspace,
+which were not copied into this fresh test environment. The earlier direct
+old/new migration evidence remains unchanged.

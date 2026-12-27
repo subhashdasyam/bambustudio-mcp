@@ -320,3 +320,36 @@ def test_real_studio_existing_workspace_upgrade_keeps_history(tmp_path):
     assert new_export.read_bytes() == (Path(fresh["directory"]) / "sliced.3mf").read_bytes()
     assert (old_job_dir / "sliced.3mf").read_bytes() == original
     assert old_export.read_bytes() == original
+
+
+def test_real_studio_sparse_nozzle_slots_and_atomic_rejection(tmp_path):
+    """Physical slots can have gaps. A native slice is not hardware validation."""
+    service = Service(tmp_path / "native-slots", Runtime())
+    opened = service.open_project(
+        os.environ["BAMBUSTUDIO_TEST_MODEL"],
+        "Bambu Lab H2C 0.4 nozzle", "0.20mm Standard @BBL H2C",
+        ["Bambu PLA Basic @BBL H2C"],
+    )
+    pid, revision = opened["project_id"], opened["revision"]
+    capacity = service.get_settings(pid, revision, keys=["extruder_max_nozzle_count"])
+    assert capacity["settings"]["extruder_max_nozzle_count"]["value"] == [1, 6]
+    layout = {
+        "extruder_nozzle_count": [1, 1],
+        "extruder_nozzle_volume_type": ["Standard", "Standard"],
+        "extruder_nozzle_diameter": [0.4, 0.4],
+        "extruder_nozzle_slot": [0, 3],
+    }
+    revision = service.apply_settings(pid, revision, layout)["revision"]
+    before = service.inspect_project(pid)
+    for changes in [
+        {"extruder_max_nozzle_count": [1, 1]},
+        {"extruder_nozzle_slot": [0, 7]},
+        {"extruder_nozzle_slot": [1, 2]},
+    ]:
+        with pytest.raises(ValueError, match="[Nn]ozzle"):
+            service.apply_settings(pid, revision, changes)
+        assert service.inspect_project(pid) == before
+    job = wait(service, service.start_slice(pid, revision, 1))
+    output = Project(Path(job["directory"]) / "sliced.3mf")
+    assert any(name.endswith(".gcode") for name in output.entries)
+    assert job["result"]["sliced_plates"][0]["total_predication"] > 0

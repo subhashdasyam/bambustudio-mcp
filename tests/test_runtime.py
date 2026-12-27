@@ -186,3 +186,41 @@ def test_runtime_upgrade_detects_mixed_bundled_profiles_and_preserves_custom(tmp
     custom.mkdir()
     report = Runtime(str(launcher), str(custom)).environment()
     assert report["compatible"] and report["profile_origin"] == "custom_unverified"
+
+
+@pytest.mark.parametrize("key,value", [
+    ("extruder_max_nozzle_count", [0, 1]),
+    ("extruder_max_nozzle_count", [-1, 1]),
+    ("extruder_max_nozzle_count", [1]),
+    ("extruder_max_nozzle_count", [1, 1]),
+    ("extruder_max_nozzle_count", []),
+    ("extruder_max_nozzle_count", [None, 1]),
+    ("extruder_nozzle_slot", [0, 7]),
+    ("extruder_nozzle_slot", [1, 2]),
+])
+def test_explicit_capacity_and_slot_reject_without_revision(service, opened, key, value):
+    pid, revision = opened["project_id"], opened["revision"]
+    valid = {"extruder_max_nozzle_count": [1, 6], "extruder_nozzle_count": [1, 1],
+             "extruder_nozzle_volume_type": ["Standard", "Standard"],
+             "extruder_nozzle_diameter": [.4, .4], "extruder_nozzle_slot": [0, 3]}
+    revision = service.apply_settings(pid, revision, valid)["revision"]
+    before = service.inspect_project(pid)
+    with pytest.raises(ValueError, match="[Nn]ozzle"):
+        service.apply_settings(pid, revision, {key: value})
+    assert service.inspect_project(pid) == before
+
+
+def test_slots_sparse_dense_and_legacy_capacity(service, opened):
+    pid, revision = opened["project_id"], opened["revision"]
+    valid = {"extruder_max_nozzle_count": [1, 6], "extruder_nozzle_count": [1, 1],
+             "extruder_nozzle_volume_type": ["Standard", "Standard"],
+             "extruder_nozzle_diameter": [.4, .4], "extruder_nozzle_slot": [0, 6]}
+    revision = service.apply_settings(pid, revision, valid)["revision"]
+    revision = service.apply_settings(pid, revision, {"extruder_nozzle_slot": []})["revision"]
+    assert service.get_settings(pid, revision, keys=["extruder_nozzle_slot"])["settings"]["extruder_nozzle_slot"]["value"] == []
+    # Missing layout metadata must not block a normal revision.
+    from bambustudio_mcp.catalog import Catalog
+    Catalog.validate_combination({"extruder_nozzle_count": [1, 1]}, ["wall_loops"])
+    # Preserve an inherited nullable capacity as unknown rather than asserting
+    # hardware capacity from incomplete metadata (no upper-bound claim).
+    Catalog.validate_combination(dict(valid, extruder_max_nozzle_count=[1, None]), ["extruder_nozzle_slot"])
