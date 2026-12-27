@@ -9,7 +9,7 @@ The Ubuntu 22.04 asset was checksum-verified but did not start on the Debian 13 
 - Refresh warning-source links and preserve older quality guidance provenance.
 - Continue to require exact runtime compatibility. Existing 2.8.4 installations can remain on MCP 0.8.1.
 - Detect mixed old/new bundled paths during client upgrades without blocking intentional custom profile directories. Keep historic jobs and workspace isolation. All 32 MCP tools remain available.
-- Explain native nozzle-layout errors and validate explicitly edited slot arrays; no automatic physical hardware inference.
+- Explain native nozzle-layout errors and validate explicitly edited slot and capacity arrays. Reject physical slot IDs outside their configured extruder segment; allow gaps and the dense fallback. Do not infer actual hardware.
 - Check all source-defined option defaults and compare 2.8.4 versus 2.9.2.65 on the same model. [Schema delta](../evidence/studio-2.9.2.65-schema-delta.json).
 
 The Bambu Lab download retirement [notice](https://github.com/bambulab/BambuStudio/issues/13814) does not mean existing Studio installations stop working.
